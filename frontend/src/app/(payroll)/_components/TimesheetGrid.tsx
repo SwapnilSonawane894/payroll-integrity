@@ -1,0 +1,17 @@
+"use client";
+
+import { useState } from "react";
+import type { Decision, Timesheet } from "@/lib/types";
+import { Button } from "@/components/ui/Button";
+import { formatHours, humanizeStatus } from "@/lib/utils";
+
+export function TimesheetGrid({ rows, onResolve, busyKey, locale }: { rows: Timesheet[]; onResolve: (row: Timesheet, decision: Decision, approvedHours: number, note: string) => void; busyKey?: string | null; locale: string }) {
+  const [drafts, setDrafts] = useState<Record<string, { hours: string; note: string }>>({});
+  if (!rows.length) return <div className="empty-state"><h3 className="empty-title">No roster entries</h3><p className="empty-copy">No timesheets were returned for the selected period.</p></div>;
+  return <div className="table-wrap"><table><thead><tr><th>Employee / date</th><th>First in</th><th>Last out</th><th>Hours</th><th>Approval</th><th>Attribution</th><th>Resolution</th></tr></thead><tbody>{rows.map((row) => {
+    const key = `${row.empCode}:${row.shiftDate}`;
+    const draft = drafts[key] ?? { hours: String(row.imputedHours ?? row.totalHours), note: "" };
+    const unresolved = row.approvalStatus === "PENDING_SUPERVISOR_APPROVAL" || (row.missingOutPunch && row.approvalStatus !== "SUPERVISOR_RESOLVED" && row.approvalStatus !== "REJECTED");
+    return <tr key={key}><td><strong>{row.empName}</strong><div className="mono muted">{row.empCode} · {row.shiftDate}</div></td><td className="mono">{row.firstIn ?? "—"}</td><td className="mono">{row.lastOut ?? "Missing"}</td><td>{formatHours(row.totalHours, locale)} h</td><td><span className="status-pill">{humanizeStatus(row.approvalStatus)}</span></td><td><span className="status-pill">{row.attribution ? humanizeStatus(row.attribution) : "—"}</span></td><td style={{ minWidth: 280 }}>{unresolved ? <div><div style={{ display: "flex", gap: 6 }}><input className="field" type="number" min="0" max="24" step="0.25" aria-label={`Approved hours for ${key}`} value={draft.hours} onChange={(event) => setDrafts((prev) => ({ ...prev, [key]: { ...draft, hours: event.target.value } }))} /><input className="field" aria-label={`Resolution note for ${key}`} placeholder="Resolution note" value={draft.note} onChange={(event) => setDrafts((prev) => ({ ...prev, [key]: { ...draft, note: event.target.value } }))} /></div><div className="table-action" style={{ marginTop: 6 }}><Button disabled={!draft.note.trim() || busyKey === key || !Number.isFinite(Number(draft.hours)) || Number(draft.hours) < 0 || Number(draft.hours) > 24} onClick={() => onResolve(row, "APPROVED", Number(draft.hours), draft.note.trim())}>Approve hours</Button><Button variant="secondary" disabled={!draft.note.trim() || busyKey === key} onClick={() => onResolve(row, "REJECTED", 0, draft.note.trim())}>Reject</Button></div></div> : <span className="small muted">No action required</span>}</td></tr>;
+  })}</tbody></table></div>;
+}

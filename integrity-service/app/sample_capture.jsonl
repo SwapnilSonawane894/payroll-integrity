@@ -1,0 +1,45 @@
+{"t": 1791128704.6295285, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "ATTLOG", "Stamp": "9999"}, "body": "1\t2026-10-05 04:15:03\t0\t1\t\t\t\t0\t0\t\n"}
+{"t": 1791128705.6654203, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "OPERLOG", "OpStamp": "9999"}, "body": "OPLOG 3\t55\t2026-10-05 04:15:05\t0\t0\t0\t0\n"}
+{"t": 1791128713.708238, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "ATTLOG", "Stamp": "9999"}, "body": "1\t2026-10-05 04:15:13\t4\t1\t\t\t\t0\t0\t\n"}
+{"t": 1791129003.4867802, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "OPERLOG", "OpStamp": "9999"}, "body": "OPLOG 4\t0\t2026-10-05 04:20:02\t0\t0\t0\t0\n"}
+{"t": 1791129015.8575625, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791129018.5316992, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "OPERLOG", "OpStamp": "9999"}, "body": "OPLOG 21\t0\t2026-10-04 04:20:19\t0\t0\t0\t0\n"}
+{"t": 1791129045.333671, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791129061.600057, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "OPERLOG", "OpStamp": "9999"}, "body": "OPLOG 21\t0\t2026-10-04 04:21:01\t0\t0\t0\t0\n"}
+{"t": 1791129080.6575274, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "ATTLOG", "Stamp": "9999"}, "body": "1\t2026-10-04 21:21:19\t4\t1\t\t\t\t0\t0\t\n"}
+{"t": 1791129081.7038932, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "OPERLOG", "OpStamp": "9999"}, "body": "OPLOG 3\t55\t2026-10-04 21:21:21\t0\t0\t0\t0\n"}
+{"t": 1791129081.9516504, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757", "INFO": "Ver 8.0.4.3-20190123,355,4,57,192.168.1.201,10,-1,0,0,100"}, "body": ""}
+{"t": 1791129083.7330914, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "OPERLOG", "OpStamp": "9999"}, "body": "OPLOG 4\t0\t2026-10-04 21:21:23\t0\t0\t0\t0\n"}
+{"t": 1791129111.69806, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791129115.810245, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "OPERLOG", "OpStamp": "9999"}, "body": "OPLOG 4\t0\t2026-10-04 21:21:55\t3002\t0\t0\t0\n"}
+{"t": 1791129151.697758, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791129152.881768, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "OPERLOG", "OpStamp": "9999"}, "body": "OPLOG 9\t1\t2026-10-04 21:22:32\t0\t0\t0\t0\n"}
+{"t": 1791129257.403223, "m": "GET", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "options": "all", "language": "69", "pushver": "2.4.0"}, "body": ""}
+{"t": 1791129258.0165346, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "OPERLOG", "OpStamp": "9999"}, "body": "OPLOG 1\t0\t2026-10-04 21:23:04\t0\t0\t0\t0\n"}
+{"t": 1791129258.3926866, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757", "INFO": "Ver 8.0.4.3-20190123,354,3,57,192.168.1.201,10,-1,0,0,100"}, "body": ""}
+{"t": 1791129258.636648, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791129261.6612198, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791129265.587935, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791129271.5847669, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791129278.6174712, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791129287.6134253, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791129357.6363933, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791129384.5663862, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791189674.997653, "m": "GET", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "options": "all", "language": "69", "pushver": "2.4.0"}, "body": ""}
+{"t": 1791189676.4297547, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757", "INFO": "Ver 8.0.4.3-20190123,355,4,58,192.168.1.201,10,-1,0,0,100"}, "body": ""}
+{"t": 1791189679.0611374, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "ATTLOG", "Stamp": "9999"}, "body": "1\t2026-10-05 14:03:41\t0\t1\t\t\t\t0\t0\t\n"}
+{"t": 1791189679.507816, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791189681.9816816, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791189685.9404109, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791189691.9577897, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791189698.9954257, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791189707.8985095, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791189718.0589278, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791189764.0040932, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791189766.2556436, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "OPERLOG", "OpStamp": "9999"}, "body": "OPLOG 4\t0\t2026-10-05 14:12:46\t0\t0\t0\t0\n"}
+{"t": 1791189774.3464653, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "ATTLOG", "Stamp": "9999"}, "body": "1\t2026-10-05 14:12:54\t0\t1\t\t\t\t0\t0\t\n"}
+{"t": 1791189775.4125235, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "OPERLOG", "OpStamp": "9999"}, "body": "OPLOG 3\t55\t2026-10-05 14:12:54\t0\t0\t0\t0\n"}
+{"t": 1791189813.813719, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "OPERLOG", "OpStamp": "9999"}, "body": "OPLOG 4\t0\t2026-10-05 14:13:12\t0\t0\t0\t0\n"}
+{"t": 1791189814.9331362, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "ATTLOG", "Stamp": "9999"}, "body": "1\t2026-10-05 14:13:25\t1\t1\t\t\t\t0\t0\t\n"}
+{"t": 1791189815.9935894, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "OPERLOG", "OpStamp": "9999"}, "body": "OPLOG 3\t55\t2026-10-05 14:13:26\t0\t0\t0\t0\n"}
+{"t": 1791189819.2066476, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757", "INFO": "Ver 8.0.4.3-20190123,355,4,60,192.168.1.201,10,-1,0,0,100"}, "body": ""}

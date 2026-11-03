@@ -1,0 +1,4 @@
+{"t": 1791120148.1805415, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757"}, "body": ""}
+{"t": 1791120150.088214, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "ATTLOG", "Stamp": "9999"}, "body": "1\t2026-10-05 01:52:30\t5\t1\t\t\t\t0\t0\t\n"}
+{"t": 1791120152.1216044, "m": "POST", "path": "cdata.aspx", "q": {"SN": "BJ2C192260757", "table": "OPERLOG", "OpStamp": "9999"}, "body": "OPLOG 3\t55\t2026-10-05 01:52:32\t0\t0\t0\t0\n"}
+{"t": 1791120161.4143558, "m": "GET", "path": "getrequest.aspx", "q": {"SN": "BJ2C192260757", "INFO": "Ver 8.0.4.3-20190123,355,4,49,192.168.1.201,10,-1,0,0,100"}, "body": ""}
