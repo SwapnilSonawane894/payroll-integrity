@@ -5,6 +5,7 @@ import useSWR from "swr";
 import { useAppConfig } from "@/app/providers";
 import { apiGet, apiPost, displayApiError, erpRoutes } from "@/lib/apiClient";
 import { useErpResource } from "@/lib/use-erp-resource";
+import { latestDecisionByTarget } from "@/lib/auditTrail";
 import type {
   AuditDecision, AuditDecisionInput, AuditQueueItem, Decision, Device, DeviceDashboard, DeviceInput, Employee, EmployeeInput, GhostReconciliation, OvertimeRecord, PayrollAdjustment, PayrollPeriod, PayrollPeriodInput, Payslip, SystemIntegrityReport, Timesheet, TimesheetResolutionInput,
 } from "@/lib/types";
@@ -110,14 +111,7 @@ export function FraudReviewPage() {
 export function AuditTrailPage() {
   const config = useAppConfig();
   const { data, error, isLoading, mutate } = useErpResource<AuditDecision[]>(erpRoutes.auditDecisions);
-  const latest = useMemo(() => {
-    const result = new Map<string, number>();
-    (data ?? []).forEach((decision, index) => {
-      const existingIndex = result.get(`${decision.targetType}:${decision.targetId}`);
-      if (existingIndex === undefined || new Date(decision.decidedAt).getTime() >= new Date(data?.[existingIndex]?.decidedAt ?? 0).getTime()) result.set(`${decision.targetType}:${decision.targetId}`, index);
-    });
-    return result;
-  }, [data]);
+  const latest = useMemo(() => latestDecisionByTarget(data ?? []), [data]);
   return <main className="page-wrap">{page("Decision history", "Audit trail", "An append-only record of supervisor decisions. The latest entry governs each target; earlier entries remain visible.")}
     {isLoading ? <LoadingState rows={5} /> : error ? <ErrorPanel error={error} retry={() => { void mutate(); }} /> : !data?.length ? <div className="panel"><EmptyState title="No decisions recorded" detail="Approved and rejected decisions will appear here in the order returned by the ERP." /></div> :
       <section className="panel-white"><div className="panel-heading"><h2 className="panel-title">Full decision history</h2><span className="panel-caption">{data.length} append-only entries</span></div><div className="table-wrap"><table><thead><tr><th>Decision time</th><th>Target</th><th>Decision</th><th>Supervisor</th><th>Resolution note</th><th>State</th></tr></thead><tbody>{data.map((item, index) => <tr key={item.id}><td className="mono">{formatDateTime(item.decidedAt, config.locale, config.timeZone)}</td><td><span className="status-pill">{item.targetType}</span><div className="mono muted">{item.targetId}</div></td><td><strong>{item.decision}</strong></td><td>{item.supervisorId}</td><td>{item.resolutionNote || "—"}</td><td>{latest.get(`${item.targetType}:${item.targetId}`) === index ? <span className="status-pill">Latest governs</span> : <span className="small muted">Superseded; retained</span>}</td></tr>)}</tbody></table></div></section>}

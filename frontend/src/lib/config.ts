@@ -74,3 +74,15 @@ export function getPublicAppConfig(): PublicAppConfig {
     pollIntervalMs: positiveInteger("UI_POLL_INTERVAL_MS"),
   };
 }
+
+export interface SessionTimeoutConfig {
+  idleTimeoutSeconds: number;
+  absoluteTimeoutSeconds: number;
+}
+
+export function getSessionTimeoutConfig(): SessionTimeoutConfig {
+  return {
+    idleTimeoutSeconds: positiveInteger("SESSION_IDLE_TIMEOUT_SECONDS"),
+    absoluteTimeoutSeconds: positiveInteger("SESSION_ABSOLUTE_TIMEOUT_SECONDS"),
+  };
+}
