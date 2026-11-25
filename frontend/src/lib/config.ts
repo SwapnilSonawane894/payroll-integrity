@@ -5,6 +5,8 @@ export interface PublicAppConfig {
   currency: string;
   timeZone: string;
   pollIntervalMs: number;
+  /** Minimum gap between session "touch" pings. Optional so tests can omit it. */
+  sessionTouchIntervalMs?: number;
 }
 
 function required(name: string): string {
@@ -21,21 +23,43 @@ function positiveInteger(name: string): number {
   return value;
 }
 
+function httpUrl(name: string): URL {
+  const url = new URL(required(name));
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error(`${name} must use HTTP or HTTPS.`);
+  }
+  return url;
+}
+
 export function getServerConfig() {
   const sessionSecret = required("SESSION_SECRET");
   if (sessionSecret.length < 32) {
     throw new Error("SESSION_SECRET must be at least 32 characters.");
   }
 
-  const erpBaseUrl = new URL(required("ERP_BASE_URL"));
-  if (erpBaseUrl.protocol !== "http:" && erpBaseUrl.protocol !== "https:") {
-    throw new Error("ERP_BASE_URL must use HTTP or HTTPS.");
+  const erpBaseUrl = httpUrl("ERP_BASE_URL");
+  const siteOrigin = httpUrl("SITE_ORIGIN");
+  const sessionIdleTimeoutMs = positiveInteger("SESSION_IDLE_TIMEOUT_MS");
+  const sessionAbsoluteTimeoutMs = positiveInteger("SESSION_ABSOLUTE_TIMEOUT_MS");
+  if (sessionIdleTimeoutMs > sessionAbsoluteTimeoutMs) {
+    throw new Error("SESSION_IDLE_TIMEOUT_MS must not exceed SESSION_ABSOLUTE_TIMEOUT_MS.");
   }
 
   return {
     erpBaseUrl: erpBaseUrl.toString().replace(/\/+$/, ""),
     sessionSecret,
     requestTimeoutMs: positiveInteger("ERP_REQUEST_TIMEOUT_MS"),
+    siteOrigin: siteOrigin.origin,
+    sessionIdleTimeoutMs,
+    sessionAbsoluteTimeoutMs,
+  };
+}
+
+export function getLoginThrottleConfig() {
+  return {
+    maxAttempts: positiveInteger("LOGIN_MAX_ATTEMPTS"),
+    windowMs: positiveInteger("LOGIN_WINDOW_MS"),
+    lockoutMs: positiveInteger("LOGIN_LOCKOUT_MS"),
   };
 }
 
@@ -54,5 +78,7 @@ export function getPublicAppConfig(): PublicAppConfig {
     currency,
     timeZone,
     pollIntervalMs: positiveInteger("UI_POLL_INTERVAL_MS"),
+    // Touch at most four times per idle window so an active user never idles out.
+    sessionTouchIntervalMs: Math.floor(positiveInteger("SESSION_IDLE_TIMEOUT_MS") / 4),
   };
 }

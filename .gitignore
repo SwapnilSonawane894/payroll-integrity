@@ -16,3 +16,4 @@ frontend/.next/
 frontend/coverage/
 frontend/test-results/
 integrity-service/app/biz_capture.jsonl
+frontend/*.tsbuildinfo

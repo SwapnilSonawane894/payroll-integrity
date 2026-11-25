@@ -161,6 +161,12 @@ services:
       UI_POLL_INTERVAL_MS: ${UI_POLL_INTERVAL_MS:?UI_POLL_INTERVAL_MS is required}
       ERP_REQUEST_TIMEOUT_MS: ${ERP_REQUEST_TIMEOUT_MS:?ERP_REQUEST_TIMEOUT_MS is required} # <-- Add this line
       WATCHPACK_POLLING: "true"
+      SITE_ORIGIN: ${SITE_ORIGIN:?SITE_ORIGIN is required}
+      SESSION_IDLE_TIMEOUT_MS: ${SESSION_IDLE_TIMEOUT_MS:?required}
+      SESSION_ABSOLUTE_TIMEOUT_MS: ${SESSION_ABSOLUTE_TIMEOUT_MS:?required}
+      LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:?required}
+      LOGIN_WINDOW_MS: ${LOGIN_WINDOW_MS:?required}
+      LOGIN_LOCKOUT_MS: ${LOGIN_LOCKOUT_MS:?required}
 
     
     command: sh -c "npm install --legacy-peer-deps && npx next dev --hostname 0.0.0.0 --port ${FRONTEND_CONTAINER_PORT:?FRONTEND_CONTAINER_PORT is required}"

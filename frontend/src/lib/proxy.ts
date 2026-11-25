@@ -3,6 +3,7 @@ import "server-only";
 import { NextRequest } from "next/server";
 import { getServerConfig } from "@/lib/config";
 import { basicAuthorization } from "@/lib/erp";
+import { isSameSiteOrigin } from "@/lib/originPolicy";
 import { getSession } from "@/lib/session";
 import { isAllowedErpMethod, isAllowedErpPath } from "@/lib/proxyPolicy";
 
@@ -24,6 +25,18 @@ export async function proxyErpRequest(
   }
   if (!isAllowedErpPath(path)) {
     return jsonError(404, "NOT_FOUND", "ERP route is not allowed.");
+  }
+
+  if (method === "POST") {
+    let siteOrigin: string;
+    try {
+      siteOrigin = getServerConfig().siteOrigin;
+    } catch {
+      return jsonError(500, "SERVER_MISCONFIGURED", "The server configuration is incomplete.");
+    }
+    if (!isSameSiteOrigin(request.headers.get("origin"), request.headers.get("host"), siteOrigin)) {
+      return jsonError(403, "FORBIDDEN_ORIGIN", "Cross-site requests are not allowed.");
+    }
   }
 
   const session = await getSession();
