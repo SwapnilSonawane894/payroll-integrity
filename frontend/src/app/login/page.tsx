@@ -9,6 +9,13 @@ export default function LoginPage() {
   const [state, action, pending] = useActionState(loginAction, {});
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [now, setNow] = useState(() => Date.now());
+  const remaining = state.lockedUntil ? Math.max(0, Math.ceil((state.lockedUntil - now) / 1000)) : 0;
+  useEffect(() => {
+    if (!state.lockedUntil) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [state.lockedUntil]);
 
   const submit = useCallback(() => {
     const data = new FormData();
@@ -26,6 +33,7 @@ export default function LoginPage() {
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setNow(Date.now());
     submit();
   }
 
@@ -37,8 +45,8 @@ export default function LoginPage() {
         <div className="form-field"><label className="field-label" htmlFor="password">Password</label><input className="field" id="password" name="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
         {state.erpStarting
           ? <div className="notice" role="status" style={{ margin: "14px 0" }}><strong>ERP starting.</strong> The ERP service is not ready yet. Retrying automatically; you do not need to press Sign in again.</div>
-          : state.error && <div className="error-box" role="alert" style={{ margin: "14px 0" }}>{state.error}</div>}
-        <button type="submit" className="button" style={{ width: "100%", marginTop: 5 }} disabled={pending}>{pending ? "Verifying account…" : "Sign in"}</button>
+          : state.error && !(state.lockedUntil && remaining === 0) && <div className="error-box" role="alert" style={{ margin: "14px 0" }}>{remaining > 0 ? `Too many sign-in attempts. Try again in ${remaining} seconds.` : state.error}</div>}
+        <button type="submit" className="button" style={{ width: "100%", marginTop: 5 }} disabled={pending || remaining > 0}>{pending ? "Verifying account…" : "Sign in"}</button>
       </form>
       <div className="small muted" style={{ marginTop: 18 }}>Credentials are verified server-side. ERP access credentials are never sent from browser code.</div>
     </div></section>

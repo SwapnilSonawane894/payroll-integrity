@@ -20,6 +20,8 @@ export interface LoginState {
   error?: string;
   /** True when the ERP could not be reached or answered 502/503/504; the page retries. */
   erpStarting?: boolean;
+  /** Epoch ms when a throttle lock ends; the page shows a live countdown. */
+  lockedUntil?: number;
 }
 
 const ERP_STARTING: LoginState = {
@@ -43,6 +45,7 @@ export async function loginAction(
   if (!gate.allowed) {
     return {
       error: `Too many sign-in attempts. Try again in ${Math.ceil(gate.retryAfterMs / 1000)} seconds.`,
+      lockedUntil: Date.now() + gate.retryAfterMs,
     };
   }
 
