@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 import { getServerConfig } from "@/lib/config";
 import { basicAuthorization } from "@/lib/erp";
 import { getSession } from "@/lib/session";
-import { isAllowedErpMethod, isAllowedErpPath } from "@/lib/proxyPolicy";
+import { isAllowedErpMethod, isAllowedErpPath, isOriginAllowed } from "@/lib/proxyPolicy";
 
 function jsonError(status: number, code: string, message: string): Response {
   return Response.json(
@@ -32,7 +32,10 @@ export async function proxyErpRequest(
   }
 
   try {
-    const { erpBaseUrl, requestTimeoutMs } = getServerConfig();
+    const { erpBaseUrl, requestTimeoutMs, siteOrigin } = getServerConfig();
+    if (method === "POST" && !isOriginAllowed(request.headers.get("origin"), request.headers.get("host"), siteOrigin)) {
+      return jsonError(403, "ORIGIN_REJECTED", "Request origin is not allowed.");
+    }
     const target = new URL(path, erpBaseUrl);
     target.search = request.nextUrl.search;
     const headers = new Headers({

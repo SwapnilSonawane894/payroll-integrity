@@ -14,6 +14,20 @@ export function isAllowedErpMethod(method: string): boolean {
   return method === "GET" || method === "POST";
 }
 
+export function isOriginAllowed(
+  origin: string | null,
+  host: string | null,
+  allowedOrigin: string,
+): boolean {
+  if (origin) return origin === allowedOrigin;
+  if (!host) return false;
+  try {
+    return host === new URL(allowedOrigin).host;
+  } catch {
+    return false;
+  }
+}
+
 export function isAllowedErpPath(path: string): boolean {
   const segments = path.split("/").filter(Boolean);
   if (segments.length < 2 || segments[0] !== "api") return false;

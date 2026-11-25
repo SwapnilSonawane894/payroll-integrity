@@ -32,10 +32,28 @@ export function getServerConfig() {
     throw new Error("ERP_BASE_URL must use HTTP or HTTPS.");
   }
 
+  const siteOriginUrl = new URL(required("SITE_ORIGIN"));
+  if (siteOriginUrl.protocol !== "http:" && siteOriginUrl.protocol !== "https:") {
+    throw new Error("SITE_ORIGIN must use HTTP or HTTPS.");
+  }
+
   return {
     erpBaseUrl: erpBaseUrl.toString().replace(/\/+$/, ""),
     sessionSecret,
     requestTimeoutMs: positiveInteger("ERP_REQUEST_TIMEOUT_MS"),
+    siteOrigin: siteOriginUrl.origin,
+  };
+}
+
+export interface LoginConfig {
+  maxAttempts: number;
+  windowSeconds: number;
+}
+
+export function getLoginConfig(): LoginConfig {
+  return {
+    maxAttempts: positiveInteger("LOGIN_MAX_ATTEMPTS"),
+    windowSeconds: positiveInteger("LOGIN_WINDOW_SECONDS"),
   };
 }
 
