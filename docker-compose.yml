@@ -169,7 +169,7 @@ services:
       LOGIN_LOCKOUT_MS: ${LOGIN_LOCKOUT_MS:?required}
 
     
-    command: sh -c "npm install --legacy-peer-deps && npx next dev --hostname 0.0.0.0 --port ${FRONTEND_CONTAINER_PORT:?FRONTEND_CONTAINER_PORT is required}"
+    command: sh -c "npm ci && npx next dev --hostname 0.0.0.0 --port ${FRONTEND_CONTAINER_PORT:?FRONTEND_CONTAINER_PORT is required}"
 
     ports:
       - "127.0.0.1:${FRONTEND_PORT:?FRONTEND_PORT is required}:${FRONTEND_CONTAINER_PORT}"
