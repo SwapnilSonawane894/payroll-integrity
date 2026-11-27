@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import type { ApiErrorBody } from "@/lib/types";
 
 export class ApiError extends Error {
@@ -82,6 +83,30 @@ export async function apiGet<T>(path: string): Promise<T> {
     headers: { Accept: "application/json" },
   });
   return responseValue<T>(response);
+}
+
+const MAX_CONTRACT_DETAILS = 5;
+
+/** The ERP answered 2xx but the body does not match the expected shape. Lists the first few failing paths, never the values. */
+export function contractMismatchError(
+  path: string,
+  issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>,
+): ApiError {
+  const details = issues.slice(0, MAX_CONTRACT_DETAILS).map((issue) => {
+    const where = issue.path.map((part) => String(part)).join(".") || "(root)";
+    return `${path} ${where}: ${issue.message}`;
+  });
+  if (issues.length > MAX_CONTRACT_DETAILS) {
+    details.push(`…and ${issues.length - MAX_CONTRACT_DETAILS} more`);
+  }
+  return new ApiError(502, "Unexpected response from the ERP", "CONTRACT_MISMATCH", details);
+}
+
+export async function apiGetParsed<S extends z.ZodTypeAny>(path: string, schema: S): Promise<z.output<S>> {
+  const value = await apiGet<unknown>(path);
+  const result = schema.safeParse(value);
+  if (!result.success) throw contractMismatchError(path, result.error.issues);
+  return result.data;
 }
 
 export async function apiPost<T>(path: string, body: unknown): Promise<T> {
