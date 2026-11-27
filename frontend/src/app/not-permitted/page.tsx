@@ -1,4 +1,4 @@
-import { NotPermittedPage } from "@/components/ConsolePages";
+import { NotPermittedPage } from "@/features/notPermitted/NotPermittedPage";
 import { AppShell } from "@/components/AppShell";
 import { requireUser } from "@/lib/auth";
 

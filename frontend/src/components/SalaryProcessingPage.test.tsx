@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Providers } from "@/app/providers";
-import { SalaryProcessingPage } from "@/components/ConsolePages";
+import { SalaryProcessingPage } from "@/features/salaryProcessing/SalaryProcessingPage";
 import { server } from "@/test/server";
 
 const api = "http://localhost:3000/api/erp/api";

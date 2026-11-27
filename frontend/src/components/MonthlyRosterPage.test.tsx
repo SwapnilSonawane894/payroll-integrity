@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Providers } from "@/app/providers";
-import { MonthlyRosterPage } from "@/components/ConsolePages";
+import { MonthlyRosterPage } from "@/features/roster/MonthlyRosterPage";
 import { server } from "@/test/server";
 
 const timesheet = {

@@ -1,3 +1,3 @@
-import { FraudReviewPage } from "@/components/ConsolePages";
+import { FraudReviewPage } from "@/features/fraudReview/FraudReviewPage";
 
 export default function Page() { return <FraudReviewPage />; }
