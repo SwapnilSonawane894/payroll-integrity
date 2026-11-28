@@ -38,3 +38,13 @@ Open risks:
 - T3 (ConfirmDialog, Toast) and T4 (roster month filter, CSV export): not delivered yet.
 - Verification by the author: none run against the repo (no repo or Docker access). Schemas and apiClient were type-checked and the two pure test files were run in a sandbox against zod 3.25 (v3 and v4 APIs) with a minimal vitest stand-in; vitest, the hook test, tsc on the project and the build were not run.
 - Open risks: strict fields that the Java DTOs could send as null (Timesheet.attribution, approvalStatus, totalHours, missingOutPunch; OvertimeRecord numeric and text fields; AuditQueueItem fields) will show CONTRACT_MISMATCH on the page if the backend ever does; the details name the path. Selectors in the hook test may need fixes.
+
+## 2026-11-28 Frontend T3 (ConfirmDialog, Toast)
+- START_HASH: 70dfb6115bbbf69bf1ab9fe8e960c98073a7b487
+- T3: components/ui/ConfirmDialog.tsx (alert dialog on the existing Modal; focus trapped, Escape and Cancel dismiss, focus starts on Cancel and returns to the trigger), components/ui/Toast.tsx (ToastProvider inside Providers, useToast, polite live region; success toasts auto-dismiss after UI_TOAST_DURATION_MS, errors use role=alert and stay until dismissed), Modal.tsx gained focus trap, role and aria-describedby, lib/focusTrap.ts.
+- Confirm before: Close period (salary), Reject overtime (OvertimeApprover, used by fraud review and salary), Reject timesheet (TimesheetGrid). Inline Feedback on the roster, salary and fraud-review pages replaced by toasts; employee and device pages still use Feedback.
+- New env key UI_TOAST_DURATION_MS (compose, .env.example, config.ts). Toast styles appended to globals.css (variables only).
+- Tests: focusTrap, ConfirmDialog, Toast, OvertimeApprover, TimesheetGrid (extended), SalaryProcessingPage (replaced), MonthlyRosterPage.actions.
+- T4 (roster month filter, CSV export): not delivered yet.
+- Verification by the author: none run against the repo (no repo or Docker access). Syntax parse of all files, focus-trap logic in Node, and a server-render smoke test of the components in a sandbox; tsc on the project, vitest and the build were not run.
+- Open risks: tests unexecuted, selectors may need fixes; focus behaviour is untested in a browser; stacked toasts are not capped.

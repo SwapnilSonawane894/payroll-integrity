@@ -7,6 +7,8 @@ export interface PublicAppConfig {
   pollIntervalMs: number;
   /** Minimum gap between session "touch" pings. Optional so tests can omit it. */
   sessionTouchIntervalMs?: number;
+  /** How long success toasts stay visible. Optional so tests can omit it. */
+  toastDurationMs?: number;
 }
 
 function required(name: string): string {
@@ -80,5 +82,7 @@ export function getPublicAppConfig(): PublicAppConfig {
     pollIntervalMs: positiveInteger("UI_POLL_INTERVAL_MS"),
     // Touch at most four times per idle window so an active user never idles out.
     sessionTouchIntervalMs: Math.floor(positiveInteger("SESSION_IDLE_TIMEOUT_MS") / 4),
+
+    toastDurationMs: positiveInteger("UI_TOAST_DURATION_MS"),
   };
 }

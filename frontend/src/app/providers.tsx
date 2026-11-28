@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import type { PublicAppConfig } from "@/lib/config";
+import { ToastProvider } from "@/components/ui/Toast";
 
 const AppConfigContext = createContext<PublicAppConfig | null>(null);
 
@@ -18,7 +19,7 @@ export function Providers({
 }) {
   return (
     <AppConfigContext.Provider value={config}>
-      {children}
+      <ToastProvider durationMs={config.toastDurationMs}>{children}</ToastProvider>
     </AppConfigContext.Provider>
   );
 }

@@ -12,7 +12,8 @@ import type {
   GhostReconciliation,
   OvertimeRecord,
 } from "@/lib/types";
-import { Feedback, LoadingState, ErrorPanel, EmptyState, Metric } from "@/components/ui/PageStates";
+import { LoadingState, ErrorPanel, EmptyState, Metric } from "@/components/ui/PageStates";
+import { useToast } from "@/components/ui/Toast";
 import { OvertimeApprover } from "@/app/(payroll)/_components/OvertimeApprover";
 import { page } from "@/features/shared/page";
 
@@ -23,24 +24,22 @@ export function FraudReviewPage() {
   const ghost = useErpResource<GhostReconciliation>(erpRoutes.ghostAnalysis);
   const decisions = useErpResource<AuditDecision[]>(erpRoutes.auditDecisions);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [message, setMessage] = useState("");
-  const [failure, setFailure] = useState("");
+  const toast = useToast();
   async function decide(record: OvertimeRecord, decision: Decision, resolutionNote: string) {
     const targetId = `${record.empCode}:${record.shiftDate}`;
-    setBusyId(targetId); setMessage(""); setFailure("");
+    setBusyId(targetId);
     try {
       const input: AuditDecisionInput = { targetType: "OVERTIME", targetId, decision, resolutionNote };
       await apiPost<AuditDecision>(erpRoutes.auditDecisions, input);
       await Promise.all([overtime.mutate(), queue.mutate(), decisions.mutate()]);
-      setMessage(`${decision === "APPROVED" ? "Approval" : "Rejection"} recorded for ${targetId}.`);
-    } catch (error) { setFailure(displayApiError(error)); }
+      toast.success(`${decision === "APPROVED" ? "Approval" : "Rejection"} recorded for ${targetId}.`);
+    } catch (error) { toast.error(displayApiError(error)); }
     finally { setBusyId(null); }
   }
   const anyLoading = queue.isLoading || overtime.isLoading || ghost.isLoading || decisions.isLoading;
   const anyError = queue.error || overtime.error || ghost.error || decisions.error;
   const retry = () => { void Promise.all([queue.mutate(), overtime.mutate(), ghost.mutate(), decisions.mutate()]); };
   return <main className="page-wrap">{page("Review queue", "Fraud review", "Inspect flagged overtime, sensor context and biometric reconciliation signals before recording a decision.")}
-    {message && <div style={{ marginBottom: 14 }}><Feedback>{message}</Feedback></div>}{failure && <div style={{ marginBottom: 14 }}><Feedback error>{failure}</Feedback></div>}
     {anyLoading ? <LoadingState rows={6} /> : anyError ? <ErrorPanel error={anyError} retry={retry} /> : <div className="section-grid">
       <section className="panel-white span-12"><div className="panel-heading"><h2 className="panel-title">Human review queue</h2><span className="panel-caption">{queue.data?.length ?? 0} items · decisions remain append-only</span></div>{!queue.data?.length ? <EmptyState title="Queue is clear" detail="No audit queue items were returned by the ERP." /> : <div className="table-wrap"><table><thead><tr><th>Employee / shift</th><th>Anomaly</th><th>Urgency</th><th>Uncertainty</th><th>Feature summary</th><th>Feature vector</th></tr></thead><tbody>{queue.data.map((item) => <tr key={`${item.targetType}:${item.targetId}`}><td><strong>{item.empName}</strong><div className="mono muted">{item.empCode} · {item.shiftDate}</div></td><td>{item.anomalyKind}</td><td><span className="status-pill">{item.urgency}</span></td><td className="mono">{item.uncertaintyScore}</td><td>{item.featureSummary}</td><td><details><summary className="small">Inspect</summary><pre className="mono" style={{ whiteSpace: "pre-wrap" }}>{item.featureVectorJson}</pre></details></td></tr>)}</tbody></table></div>}</section>
       <section className="panel-white span-12"><div className="panel-heading"><h2 className="panel-title">Overtime decisions</h2><span className="panel-caption">Six operational statuses shown as human labels</span></div>{overtime.data?.length ? <OvertimeApprover records={overtime.data} onDecision={decide} busyId={busyId} locale={config.locale} /> : <EmptyState title="No overtime claims" detail="No overtime analysis records were returned." />}</section>
