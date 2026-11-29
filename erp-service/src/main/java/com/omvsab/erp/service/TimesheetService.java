@@ -55,11 +55,12 @@ public class TimesheetService {
     }
 
     private double getRobustHistoricalImputation(List<Double> durations) {
-        if (durations.size() < 3)
+        PayrollProperties.Tuning tuning = payrollProperties.getTuning();
+        if (durations.size() < tuning.getImputationMinHistoryDays())
             return payrollProperties.getStandardShiftHours();
         List<Double> sorted = new ArrayList<>(durations);
         Collections.sort(sorted);
-        int index = (int) Math.max(0, Math.ceil(0.20 * sorted.size()) - 1);
+        int index = (int) Math.max(0, Math.ceil(tuning.getImputationPercentile() * sorted.size()) - 1);
         return sorted.get(index);
     }
 
@@ -74,6 +75,7 @@ public class TimesheetService {
         List<TimesheetDTO> timesheets = new ArrayList<>();
         int cutoffHour = payrollProperties.getNightShiftCutoffHour();
         int mergeWindow = payrollProperties.getUi().getPunchMergeWindowSeconds();
+        double repeatMissStep = payrollProperties.getTuning().getRepeatMissPenaltyHours();
         ZoneOffset siteOffset = ZoneOffset.ofTotalSeconds(payrollProperties.getSiteUtcOffsetMinutes() * 60);
 
         for (Map.Entry<String, List<AttEvent>> entry : eventsByEmp.entrySet()) {
@@ -102,7 +104,7 @@ public class TimesheetService {
                     }, TreeMap::new, Collectors.toList()));
 
             List<Double> historicalShiftDurations = new ArrayList<>();
-            int repeatMissPenaltyFactor = 0;
+            double repeatMissPenalty = 0.0;
 
             for (Map.Entry<LocalDate, List<AttEvent>> dayEntry : eventsByLogicalDay.entrySet()) {
                 LocalDate shiftDate = dayEntry.getKey();
@@ -131,7 +133,7 @@ public class TimesheetService {
                     dto.setApprovalStatus(ApprovalStatus.AUTO_APPROVED.name());
 
                     historicalShiftDurations.add(hours);
-                    repeatMissPenaltyFactor = Math.max(0, repeatMissPenaltyFactor - 1);
+                    repeatMissPenalty = Math.max(0.0, repeatMissPenalty - repeatMissStep);
                 } else {
                     dto.setTotalHours(0.0);
                     dto.setMissingOutPunch(true);
@@ -141,7 +143,7 @@ public class TimesheetService {
                             .plusHours(payrollProperties.getUi().getMissingPunchGraceHours());
                     LocalDateTime nowLocal = LocalDateTime.now(siteOffset);
 
-                    // IN_PROGRESS Scope Protection with Local Site Time
+                    // IN_PROGRESS scope protection with local site time
                     if (nowLocal.isBefore(graceEnd)) {
                         dto.setApprovalStatus("IN_PROGRESS");
                         dto.setAttribution("AWAITING_PUNCH_OR_LATE_DATA");
@@ -182,9 +184,9 @@ public class TimesheetService {
                             case TERMINAL_OFFLINE -> dto.setImputedHours(Math.round(base * 100.0) / 100.0);
                             case SUSPECTED_TAMPERING -> dto.setImputedHours(0.0);
                             default -> {
-                                repeatMissPenaltyFactor++;
+                                repeatMissPenalty += repeatMissStep;
                                 dto.setImputedHours(
-                                        Math.max(0.0, Math.round((base - repeatMissPenaltyFactor) * 100.0) / 100.0));
+                                        Math.max(0.0, Math.round((base - repeatMissPenalty) * 100.0) / 100.0));
                             }
                         }
                         dto.setApprovalStatus(ApprovalStatus.PENDING_SUPERVISOR_APPROVAL.name());
@@ -202,11 +204,13 @@ public class TimesheetService {
 
     private AttributionType classifyMissingPunch(String sn, LocalDateTime firstIn, double avgHours) {
         ZoneOffset off = ZoneOffset.ofTotalSeconds(payrollProperties.getSiteUtcOffsetMinutes() * 60);
+        long trustBuffer = payrollProperties.getTuning().getTrustWindowBufferSeconds();
+        long shutdownSlack = payrollProperties.getTuning().getShutdownSlackSeconds();
         long start = firstIn.toEpochSecond(off);
         long expectedOut = start + (long) (avgHours * 3600);
         long lookAhead = payrollProperties.getUi().getMissingPunchGraceHours() * 3600L;
         boolean offline = false;
-        for (Flag f : flagRepository.findBySnAndTsBetween(sn, (double) (start - 1800),
+        for (Flag f : flagRepository.findBySnAndTsBetween(sn, (double) (start - trustBuffer),
                 (double) (expectedOut + lookAhead))) {
             if (TAMPER_KINDS.contains(f.getKind()))
                 return AttributionType.SUSPECTED_TAMPERING;
@@ -215,7 +219,7 @@ public class TimesheetService {
                     Map<String, Object> d = mapper.readValue(f.getDetail(), Map.class);
                     long t = LocalDateTime.parse(String.valueOf(d.get("dev_time")).replace(' ', 'T'))
                             .toEpochSecond(off);
-                    if (t >= start && t <= expectedOut + 3600)
+                    if (t >= start && t <= expectedOut + shutdownSlack)
                         offline = true;
                 } catch (Exception ignored) {
                 }

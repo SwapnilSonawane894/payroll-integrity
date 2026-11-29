@@ -1,5 +1,6 @@
 package com.omvsab.erp.service;
 
+import com.omvsab.erp.config.PayrollProperties;
 import com.omvsab.erp.dto.GhostReconciliationDTO;
 import com.omvsab.erp.dto.PunchDTO;
 import com.omvsab.erp.model.AttEvent;
@@ -17,16 +18,20 @@ public class ReconciliationService {
 
     private final AttEventRepository attEventRepository;
     private final EmployeeRepository employeeRepository;
-    
-    private static final int MIN_PUNCHES_FOR_DOMINANCE = 5;
-    private static final double DOMINANCE_RATIO_THRESHOLD = 0.80;
+    private final PayrollProperties payrollProperties;
 
-    public ReconciliationService(AttEventRepository attEventRepository, EmployeeRepository employeeRepository) {
+    public ReconciliationService(AttEventRepository attEventRepository,
+                                 EmployeeRepository employeeRepository,
+                                 PayrollProperties payrollProperties) {
         this.attEventRepository = attEventRepository;
         this.employeeRepository = employeeRepository;
+        this.payrollProperties = payrollProperties;
     }
 
     public GhostReconciliationDTO executeReconciliation() {
+        int minPunchesForDominance = payrollProperties.getTuning().getMinPunchesForDominance();
+        double dominanceRatioThreshold = payrollProperties.getTuning().getDominanceRatioThreshold();
+
         List<AttEvent> allPunches = attEventRepository.findAll();
         List<Employee> allEmployees = employeeRepository.findAll();
 
@@ -61,21 +66,21 @@ public class ReconciliationService {
 
         for (Map.Entry<String, List<AttEvent>> entry : punchesByEmp.entrySet()) {
             List<AttEvent> empPunches = entry.getValue();
-            
-            if (empPunches.size() < MIN_PUNCHES_FOR_DOMINANCE) {
+
+            if (empPunches.size() < minPunchesForDominance) {
                 continue;
             }
 
             Map<Integer, Long> modeCounts = empPunches.stream()
                     .collect(Collectors.groupingBy(AttEvent::getVerify, Collectors.counting()));
-                    
+
             int dominantMode = modeCounts.entrySet().stream()
                     .max(Map.Entry.comparingByValue())
                     .map(Map.Entry::getKey).orElse(1);
-                    
+
             double dominantRatio = (double) modeCounts.get(dominantMode) / empPunches.size();
 
-            if (dominantRatio >= DOMINANCE_RATIO_THRESHOLD) {
+            if (dominantRatio >= dominanceRatioThreshold) {
                 for (AttEvent p : empPunches) {
                     if (p.getVerify() != dominantMode) {
                         PunchDTO dto = new PunchDTO();

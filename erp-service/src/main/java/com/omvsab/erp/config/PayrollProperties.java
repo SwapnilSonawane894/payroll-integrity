@@ -1,26 +1,39 @@
 package com.omvsab.erp.config;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.validation.annotation.Validated;
 
 @Configuration
 @ConfigurationProperties(prefix = "payroll")
+@Validated
 public class PayrollProperties {
 
+    // UTC offsets range from -12:00 to +14:00; 0 (UTC) is legitimate.
+    @Min(-720) @Max(840)
     private int siteUtcOffsetMinutes;
+    @Positive
     private double standardShiftHours;
+    @Min(0) @Max(23)
     private int nightShiftCutoffHour;
 
-    private Ui ui = new Ui();
-    private Audit audit = new Audit();
-    private Finance finance = new Finance();
-    private Tuning tuning = new Tuning();
+    @Valid private Ui ui = new Ui();
+    @Valid private Audit audit = new Audit();
+    @Valid private Finance finance = new Finance();
+    @Valid private Tuning tuning = new Tuning();
 
     public static class Ui {
-        private int maxRecentPunches;
-        private int maxRecentFlags;
-        private int punchMergeWindowSeconds;
-        private int missingPunchGraceHours;
+        @Positive private int maxRecentPunches;
+        @Positive private int maxRecentFlags;
+        @PositiveOrZero private int punchMergeWindowSeconds;
+        @PositiveOrZero private int missingPunchGraceHours;
 
         public int getMaxRecentPunches() { return maxRecentPunches; }
         public void setMaxRecentPunches(int maxRecentPunches) { this.maxRecentPunches = maxRecentPunches; }
@@ -33,15 +46,15 @@ public class PayrollProperties {
     }
 
     public static class Audit {
-        private Messages messages = new Messages();
-        private double redTrustWeight;
-        private double amberTrustWeight;
-        private double greenTrustWeight;
-        private double coldStartOvertimeCapHours;
-        private double coldStartOvertimeWeightPerHour;
-        private double urgencyThreshold;
-        private double mlUncertaintyMidpointMultiplier;
-        private double timesheetUncertainty;
+        @Valid private Messages messages = new Messages();
+        @Positive private double redTrustWeight;
+        @Positive private double amberTrustWeight;
+        @PositiveOrZero private double greenTrustWeight;
+        @Positive private double coldStartOvertimeCapHours;
+        @Positive private double coldStartOvertimeWeightPerHour;
+        @Positive private double urgencyThreshold;
+        @Positive private double mlUncertaintyMidpointMultiplier;
+        @PositiveOrZero private double timesheetUncertainty;
         public Messages getMessages() { return messages; }
         public void setMessages(Messages messages) { this.messages = messages; }
         public double getRedTrustWeight() { return redTrustWeight; }
@@ -61,9 +74,9 @@ public class PayrollProperties {
         public double getTimesheetUncertainty() { return timesheetUncertainty; }
         public void setTimesheetUncertainty(double timesheetUncertainty) { this.timesheetUncertainty = timesheetUncertainty; }
         public static class Messages {
-            private String red;
-            private String amber;
-            private String green;
+            @NotBlank private String red;
+            @NotBlank private String amber;
+            @NotBlank private String green;
             public String getRed() { return red; }
             public void setRed(String red) { this.red = red; }
             public String getAmber() { return amber; }
@@ -74,13 +87,13 @@ public class PayrollProperties {
     }
 
     public static class Finance {
-        private double hourlyRateInr;
-        private double otMultiplier;
-        private double ptThreshold;
-        private double ptDeduction;
-        private double pfRate;
-        private double esicWageCeiling;
-        private double esicRate;
+        @Positive private double hourlyRateInr;
+        @Positive private double otMultiplier;
+        @PositiveOrZero private double ptThreshold;
+        @PositiveOrZero private double ptDeduction;
+        @PositiveOrZero @DecimalMax("1.0") private double pfRate;
+        @Positive private double esicWageCeiling;
+        @PositiveOrZero @DecimalMax("1.0") private double esicRate;
         public double getHourlyRateInr() { return hourlyRateInr; }
         public void setHourlyRateInr(double hourlyRateInr) { this.hourlyRateInr = hourlyRateInr; }
         public double getOtMultiplier() { return otMultiplier; }
@@ -98,16 +111,16 @@ public class PayrollProperties {
     }
 
     public static class Tuning {
-        private int trustWindowBufferSeconds;
-        private int defaultOpenShiftWindowHours;
-        private int shutdownSlackSeconds;
-        private double imputationPercentile;
-        private int imputationMinHistoryDays;
-        private double repeatMissPenaltyHours;
-        private int minPunchesForDominance;
-        private double dominanceRatioThreshold;
-        private int liveHeartbeatTimeoutSeconds;
-        private int maxCommandRangeDays;
+        @Positive private int trustWindowBufferSeconds;
+        @Positive private int defaultOpenShiftWindowHours;
+        @PositiveOrZero private int shutdownSlackSeconds;
+        @Positive @DecimalMax("1.0") private double imputationPercentile;
+        @Positive private int imputationMinHistoryDays;
+        @PositiveOrZero private double repeatMissPenaltyHours;
+        @Positive private int minPunchesForDominance;
+        @Positive @DecimalMax("1.0") private double dominanceRatioThreshold;
+        @Positive private int liveHeartbeatTimeoutSeconds;
+        @Positive private int maxCommandRangeDays;
 
         public int getTrustWindowBufferSeconds() { return trustWindowBufferSeconds; }
         public void setTrustWindowBufferSeconds(int value) { this.trustWindowBufferSeconds = value; }

@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta, timezone
+import json
 import os
 from pathlib import Path
 import random
@@ -7,10 +8,11 @@ import sys
 import time
 from zoneinfo import ZoneInfo
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app import config, parse, pipeline, store
+from app import config, ml_anomaly, parse, pipeline, store
 from app.engine import Engine
 from app.main import app
 
@@ -290,3 +292,48 @@ def test_missing_required_configuration_fails_fast():
     )
     assert result.returncode != 0
     assert "SITE_UTC_OFFSET_MIN" in result.stderr
+
+
+@pytest.mark.skipif(not ml_anomaly.XGB_AVAILABLE, reason="XGBoost is not installed")
+def test_score_batch_respects_configured_anomaly_threshold(monkeypatch, tmp_path):
+    monkeypatch.setattr(ml_anomaly, "MODEL_PERSISTENCE_PATH", str(tmp_path / "threshold-model.json"))
+
+    decisions = []
+    for sample_index in range(24):
+        rejected = sample_index >= 12
+        decisions.append({
+            "target_type": "OVERTIME",
+            "decision": "REJECTED" if rejected else "APPROVED",
+            "feature_vector_json": json.dumps({
+                "total_hours": 21.0 + sample_index / 10 if rejected else 8.0 + sample_index / 20,
+                "overtime_hours": 13.0 + sample_index / 10 if rejected else sample_index / 20,
+                "trust_val": "RED" if rejected else "GREEN",
+                "sensor_flags_count": 4 if rejected else 0,
+            }),
+        })
+
+    model = ml_anomaly.OvertimeAnomalyModel()
+    assert model.train_supervised_from_decisions(decisions)["trained"] is True
+
+    rows = [{
+        "total_hours": 24.0,
+        "overtime_hours": 16.0,
+        "device_trust": "RED",
+        "sensor_flags_count": 8,
+    }]
+
+    monkeypatch.setattr(ml_anomaly, "ML_ANOMALY_THRESHOLD", 0.0)
+    below = model.score_batch(rows)[0]
+    monkeypatch.setattr(ml_anomaly, "ML_ANOMALY_THRESHOLD", 1.01)
+    above = model.score_batch(rows)[0]
+
+    assert below["is_anomaly"] is True
+    assert above["is_anomaly"] is False
+    assert below["anomaly_score"] == above["anomaly_score"]
+
+    # The comparison is >= against the rounded score, so the boundary is exact.
+    score = below["anomaly_score"]
+    monkeypatch.setattr(ml_anomaly, "ML_ANOMALY_THRESHOLD", score)
+    assert model.score_batch(rows)[0]["is_anomaly"] is True
+    monkeypatch.setattr(ml_anomaly, "ML_ANOMALY_THRESHOLD", score + 0.0001)
+    assert model.score_batch(rows)[0]["is_anomaly"] is False

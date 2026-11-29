@@ -61,3 +61,15 @@ def test_cold_start_scoring_stays_in_rule_fallback(monkeypatch):
     result = model.score(ml_anomaly.STANDARD_SHIFT_HOURS, 0.0, "GREEN", 0)
     assert result["baseline_model"] == "COLD_START_WAITING_FOR_DATA"
     assert result["is_anomaly"] is False
+
+def test_score_batch_empty_returns_empty_list():
+    assert ml_anomaly.OvertimeAnomalyModel().score_batch([]) == []
+
+
+def test_cold_start_batch_returns_one_cold_start_result_per_row(monkeypatch):
+    monkeypatch.setattr(ml_anomaly, "MODEL_PERSISTENCE_PATH", "")
+    rows = [{"total_hours": 9.0, "overtime_hours": 1.0, "device_trust": "GREEN", "sensor_flags_count": 0},
+            {"total_hours": 20.0, "overtime_hours": 12.0, "device_trust": "RED", "sensor_flags_count": 5}]
+    out = ml_anomaly.OvertimeAnomalyModel().score_batch(rows)
+    assert len(out) == 2
+    assert all(r["baseline_model"] == "COLD_START_WAITING_FOR_DATA" and r["is_anomaly"] is False for r in out)
