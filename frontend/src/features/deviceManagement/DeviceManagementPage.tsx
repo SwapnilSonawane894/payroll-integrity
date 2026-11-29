@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/Button";
 import { Feedback, LoadingState, ErrorPanel, EmptyState } from "@/components/ui/PageStates";
 import { DeviceConfigModal } from "@/app/(admin)/_components/DeviceConfigModal";
 import { page } from "@/features/shared/page";
+import { deviceListSchema } from "@/lib/schemas";
 
 export function DeviceManagementPage() {
-  const devices = useErpResource<Device[]>(erpRoutes.devices);
+  const devices = useErpResource<Device[]>(erpRoutes.devices, deviceListSchema);
   const [open, setOpen] = useState(false); const [editing, setEditing] = useState<Device | null>(null);
   const [busy, setBusy] = useState(false); const [message, setMessage] = useState(""); const [failure, setFailure] = useState("");
   async function saveDevice(input: DeviceInput) {

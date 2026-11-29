@@ -16,13 +16,14 @@ import { LoadingState, ErrorPanel, EmptyState, Metric } from "@/components/ui/Pa
 import { useToast } from "@/components/ui/Toast";
 import { OvertimeApprover } from "@/app/(payroll)/_components/OvertimeApprover";
 import { page } from "@/features/shared/page";
+import { auditDecisionListSchema, auditQueueListSchema, ghostReconciliationSchema, overtimeRecordListSchema } from "@/lib/schemas";
 
 export function FraudReviewPage() {
   const config = useAppConfig();
-  const queue = useErpResource<AuditQueueItem[]>(erpRoutes.auditQueue);
-  const overtime = useErpResource<OvertimeRecord[]>(erpRoutes.overtime);
-  const ghost = useErpResource<GhostReconciliation>(erpRoutes.ghostAnalysis);
-  const decisions = useErpResource<AuditDecision[]>(erpRoutes.auditDecisions);
+  const queue = useErpResource<AuditQueueItem[]>(erpRoutes.auditQueue, auditQueueListSchema);
+  const overtime = useErpResource<OvertimeRecord[]>(erpRoutes.overtime, overtimeRecordListSchema);
+  const ghost = useErpResource<GhostReconciliation>(erpRoutes.ghostAnalysis, ghostReconciliationSchema);
+  const decisions = useErpResource<AuditDecision[]>(erpRoutes.auditDecisions, auditDecisionListSchema);
   const [busyId, setBusyId] = useState<string | null>(null);
   const toast = useToast();
   async function decide(record: OvertimeRecord, decision: Decision, resolutionNote: string) {

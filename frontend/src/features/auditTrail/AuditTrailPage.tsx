@@ -8,10 +8,11 @@ import type { AuditDecision } from "@/lib/types";
 import { formatDateTime } from "@/lib/utils";
 import { ErrorPanel, EmptyState, LoadingState, PageHeader } from "@/components/ui/PageStates";
 import { latestDecisionIdByTarget } from "@/features/auditTrail/latestDecisions";
+import { auditDecisionListSchema } from "@/lib/schemas";
 
 export function AuditTrailPage() {
   const config = useAppConfig();
-  const { data, error, isLoading, mutate } = useErpResource<AuditDecision[]>(erpRoutes.auditDecisions);
+  const { data, error, isLoading, mutate } = useErpResource<AuditDecision[]>(erpRoutes.auditDecisions, auditDecisionListSchema);
   const latest = useMemo(() => latestDecisionIdByTarget(data ?? []), [data]);
   return <main className="page-wrap">
     <PageHeader eyebrow="Decision history" title="Audit trail" description="An append-only record of supervisor decisions. The latest entry governs each target; earlier entries remain visible." />

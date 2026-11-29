@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import useSWR from "swr";
 import { useAppConfig } from "@/app/providers";
-import { apiGet, erpRoutes } from "@/lib/apiClient";
+import { apiGetParsed, erpRoutes } from "@/lib/apiClient";
 import { useErpResource } from "@/lib/use-erp-resource";
 import type { DeviceDashboard, SystemIntegrityReport } from "@/lib/types";
 import { formatDateTime } from "@/lib/utils";
@@ -11,13 +11,14 @@ import { LoadingState, ErrorPanel, EmptyState, Metric } from "@/components/ui/Pa
 import { AnomalyChart } from "@/app/(ai)/_components/AnomalyChart";
 import { FlagTimeline } from "@/app/(ai)/_components/FlagTimeline";
 import { page } from "@/features/shared/page";
+import { deviceDashboardSchema, systemIntegrityReportSchema } from "@/lib/schemas";
 
 export function AiDashboardPage() {
   const config = useAppConfig();
-  const report = useErpResource<SystemIntegrityReport>(erpRoutes.systemIntegrity);
+  const report = useErpResource<SystemIntegrityReport>(erpRoutes.systemIntegrity, systemIntegrityReportSchema);
   const serials = report.data?.hardwareFleet.device_list ?? [];
   const dashboardKey = report.data ? `device-dashboards:${serials.join("|")}` : null;
-  const dashboards = useSWR<DeviceDashboard[]>(dashboardKey, async () => Promise.all(serials.map((sn) => apiGet<DeviceDashboard>(erpRoutes.dashboard(sn)))), {
+  const dashboards = useSWR<DeviceDashboard[]>(dashboardKey, async () => Promise.all(serials.map((sn) => apiGetParsed(erpRoutes.dashboard(sn), deviceDashboardSchema))), {
     refreshInterval: config.pollIntervalMs, revalidateOnFocus: true, shouldRetryOnError: false,
   });
   const allFlags = useMemo(() => (dashboards.data ?? []).flatMap((item) => item.recent_flags).sort((a, b) => b.ts - a.ts), [dashboards.data]);

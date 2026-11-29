@@ -48,3 +48,10 @@ Open risks:
 - T4 (roster month filter, CSV export): not delivered yet.
 - Verification by the author: none run against the repo (no repo or Docker access). Syntax parse of all files, focus-trap logic in Node, and a server-render smoke test of the components in a sandbox; tsc on the project, vitest and the build were not run.
 - Open risks: tests unexecuted, selectors may need fixes; focus behaviour is untested in a browser; stacked toasts are not capped.
+
+## 2026-11-28 Frontend T2 wiring (schemas on pages)
+- START_HASH: fa2929de8f4402bcd5e06a27052997c39dfea4f8
+- Passed the zod schemas from lib/schemas.ts to useErpResource and apiGetParsed in src/features/** (files: frontend/src/features/aiDashboard/AiDashboardPage.tsx, frontend/src/features/auditTrail/AuditTrailPage.tsx, frontend/src/features/deviceManagement/DeviceManagementPage.tsx, frontend/src/features/employeeMaster/EmployeeMasterPage.tsx, frontend/src/features/fraudReview/FraudReviewPage.tsx, frontend/src/features/roster/MonthlyRosterPage.tsx, frontend/src/features/salaryProcessing/SalaryProcessingPage.tsx).
+- Pages now show 'Unexpected response from the ERP' (CONTRACT_MISMATCH) with the failing field path if the ERP shape differs.
+- Verification by the author: none run against the repo (no repo or Docker access). Syntax parse of all files, focus-trap logic in Node, and a server-render smoke test of the components in a sandbox; tsc on the project, vitest and the build were not run.
+- Open risks: tests unexecuted, selectors may need fixes; focus behaviour is untested in a browser; stacked toasts are not capped.

@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/Button";
 import { Feedback, LoadingState, ErrorPanel, EmptyState } from "@/components/ui/PageStates";
 import { UserTable, type UserTableColumn } from "@/components/ui/UserTable";
 import { page } from "@/features/shared/page";
+import { employeeListSchema } from "@/lib/schemas";
 
 export function EmployeeMasterPage() {
-  const employees = useErpResource<Employee[]>(erpRoutes.employees);
+  const employees = useErpResource<Employee[]>(erpRoutes.employees, employeeListSchema);
   const [form, setForm] = useState<EmployeeInput>({ empCode: "", fullName: "", department: "" });
   const [busy, setBusy] = useState(false); const [message, setMessage] = useState(""); const [failure, setFailure] = useState("");
   async function addEmployee(event: FormEvent<HTMLFormElement>) {

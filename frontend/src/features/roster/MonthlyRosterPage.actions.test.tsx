@@ -27,6 +27,8 @@ function renderPage() {
 async function withNote() {
   server.use(http.get(`${api}/timesheets`, () => HttpResponse.json([timesheet])));
   renderPage();
+  // The page opens on the current month; pick the month of the test data.
+  fireEvent.change(await screen.findByLabelText("Month"), { target: { value: "2026-10" } });
   await screen.findByText("Bob");
   fireEvent.change(screen.getByLabelText(noteLabel), { target: { value: "Checked with supervisor" } });
 }

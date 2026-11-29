@@ -22,15 +22,16 @@ import { useToast } from "@/components/ui/Toast";
 import { OvertimeApprover } from "@/app/(payroll)/_components/OvertimeApprover";
 import { page } from "@/features/shared/page";
 import { PayrollConfigurationNotice } from "@/features/shared/PayrollConfigurationNotice";
+import { overtimeRecordListSchema, payrollAdjustmentListSchema, payrollPeriodListSchema, payslipListSchema } from "@/lib/schemas";
 
 export function SalaryProcessingPage() {
   const config = useAppConfig();
-  const periods = useErpResource<PayrollPeriod[]>(erpRoutes.periods);
-  const adjustments = useErpResource<PayrollAdjustment[]>(erpRoutes.adjustments);
-  const overtime = useErpResource<OvertimeRecord[]>(erpRoutes.overtime);
+  const periods = useErpResource<PayrollPeriod[]>(erpRoutes.periods, payrollPeriodListSchema);
+  const adjustments = useErpResource<PayrollAdjustment[]>(erpRoutes.adjustments, payrollAdjustmentListSchema);
+  const overtime = useErpResource<OvertimeRecord[]>(erpRoutes.overtime, overtimeRecordListSchema);
   const [periodForm, setPeriodForm] = useState<PayrollPeriodInput>({ periodCode: "", startDate: "", endDate: "" });
   const [selectedCode, setSelectedCode] = useState("");
-  const slips = useErpResource<Payslip[]>(selectedCode ? erpRoutes.payslips(selectedCode) : null);
+  const slips = useErpResource<Payslip[]>(selectedCode ? erpRoutes.payslips(selectedCode) : null, payslipListSchema);
   const [busy, setBusy] = useState("");
   const [closing, setClosing] = useState<PayrollPeriod | null>(null);
   const [busyOvertimeId, setBusyOvertimeId] = useState<string | null>(null);
