@@ -55,3 +55,11 @@ Open risks:
 - Pages now show 'Unexpected response from the ERP' (CONTRACT_MISMATCH) with the failing field path if the ERP shape differs.
 - Verification by the author: none run against the repo (no repo or Docker access). Syntax parse of all files, focus-trap logic in Node, and a server-render smoke test of the components in a sandbox; tsc on the project, vitest and the build were not run.
 - Open risks: tests unexecuted, selectors may need fixes; focus behaviour is untested in a browser; stacked toasts are not capped.
+
+## 2026-11-29 Frontend T4 (roster month filter, CSV export)
+- START_HASH: 8b393b8782d365c1452c0d3c82e08e93c9478e84
+- T4: MonthlyRosterPage gets a Month select (YYYY-MM from the data, plus an All months option; default is the current month in the configured time zone; filters client-side by shiftDate) and an Export CSV button for the filtered rows. Pure functions in src/features/roster: rosterMonth.ts (currentMonth, monthOf, filterByMonth, monthOptions) and rosterCsv.ts (csvCell, rosterCsv, rosterFilename); downloadFile.ts saves a Blob with a UTF-8 byte-order mark.
+- CSV rules: quotes doubled, cells with comma, quote or line break are quoted, CRLF line breaks, text cells starting with = + - @ tab or CR get a leading single quote; numbers and booleans are untouched; statuses are exported as raw ERP values.
+- Tests: rosterMonth, rosterCsv, MonthlyRosterPage.filter (new); MonthlyRosterPage.test and MonthlyRosterPage.actions updated to pick the month of their data first.
+- Verification by the author: none run against the repo (no repo or Docker access). The 18 pure-function tests were run in a sandbox with a minimal vitest stand-in; syntax parse of all files. tsc on the project, vitest, the build and the browser were not run.
+- Open risks: tests unexecuted, selectors may need fixes; the page opens on the current month, so data from earlier months is hidden until another month or All months is chosen.

@@ -259,3 +259,6 @@ td.table-action > * + * { margin-left: 6px; }
 .toast-error { border-left-color: var(--red); }
 .toast-message { overflow-wrap: anywhere; padding-top: 2px; }
 @media (max-width: 767px) { .toast-region { left: 10px; right: 10px; width: auto; bottom: calc(var(--mobile-nav-h) + env(safe-area-inset-bottom) + 10px); } }
+
+/* Roster toolbar */
+.field-inline { width: auto; min-width: 160px; }
