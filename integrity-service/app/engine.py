@@ -75,7 +75,7 @@ class ClockWitness:
                 delay = round(-pd, 1)
                 if delay > LATE_SUSPECT_S:
                     covered = any(gs - TOL <= prts + pd <= ge + TOL for gs, ge in gaps)
-                    out.append(("late_delivery" if covered else "backdated_punch", {"delay_s": delay, "covered": covered}))
+                    out.append(("late_delivery" if covered else "backdated_punch", {"delay_s": delay, "covered": covered, "punch_recv_ts": prts, "punch_dev_epoch": po + prts}))
                 else:
                     out.append(("late_delivery" if pd < 0 else "future_stamp", {"delta_s": round(pd, 1)}))
                     

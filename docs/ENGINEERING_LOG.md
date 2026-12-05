@@ -63,3 +63,57 @@ Open risks:
 - Tests: rosterMonth, rosterCsv, MonthlyRosterPage.filter (new); MonthlyRosterPage.test and MonthlyRosterPage.actions updated to pick the month of their data first.
 - Verification by the author: none run against the repo (no repo or Docker access). The 18 pure-function tests were run in a sandbox with a minimal vitest stand-in; syntax parse of all files. tsc on the project, vitest, the build and the browser were not run.
 - Open risks: tests unexecuted, selectors may need fixes; the page opens on the current month, so data from earlier months is hidden until another month or All months is chosen.
+
+## 2026-12-03 - Monthly salary profiles (apply_wp.py)
+START_HASH: a908f2ccabbd2e7ee3418b717ce2418b76b86678
+Added an optional per-employee MONTHLY salary mode next to the existing HOURLY mode.
+- MonthlySalaryCalculator holds the monthly arithmetic; PayrollService sets regularMinutes from paid days for
+  MONTHLY employees so the ledger stays the source for CLOSED periods; PayslipController derives both branches
+  from regular minutes.
+- Employee/EmployeeDTO/PayslipDTO gained the contract fields; PayrollProperties gained monthly and attendance
+  settings with validation; application.properties, docker-compose.yml and .env.example gained the new variables.
+- All new rates and thresholds are placeholders pending the company policy and the accountant.
+Files (from this script): .env.example, docker-compose.yml, erp-service/src/main/java/com/omvsab/erp/config/PayrollProperties.java, erp-service/src/main/java/com/omvsab/erp/controller/EmployeeController.java, erp-service/src/main/java/com/omvsab/erp/controller/PayslipController.java, erp-service/src/main/java/com/omvsab/erp/dto/EmployeeDTO.java, erp-service/src/main/java/com/omvsab/erp/dto/PayslipDTO.java, erp-service/src/main/java/com/omvsab/erp/model/Employee.java, erp-service/src/main/java/com/omvsab/erp/service/MonthlySalaryCalculator.java, erp-service/src/main/java/com/omvsab/erp/service/PayrollService.java, erp-service/src/main/resources/application.properties, erp-service/src/test/java/com/omvsab/erp/config/PayrollPropertiesStartupTest.java, erp-service/src/test/java/com/omvsab/erp/controller/PayslipControllerMonthlyTest.java, erp-service/src/test/java/com/omvsab/erp/dto/EmployeeDtoValidationTest.java, erp-service/src/test/java/com/omvsab/erp/service/MonthlySalaryCalculatorTest.java, erp-service/src/test/java/com/omvsab/erp/service/MonthlySalaryStructureCsvTest.java, erp-service/src/test/java/com/omvsab/erp/service/PayrollServiceMonthlyTest.java
+Open risks:
+- Written without compiling or running tests.
+- The salary sheet CSV (erp-service/src/test/resources/payroll_salary_structures.csv) is supplied by the owner;
+  rows with employer ESIC > 0 but employee ESIC = 0 are counted and printed, not asserted.
+- MONTHLY employees with no timesheet rows in a period get no payable row (same as HOURLY).
+- Every erp run and mvn test now needs the new environment variables.
+
+## 2026-12-04 - Shift grouping by window (apply_shift.py)
+START_HASH: a908f2ccabbd2e7ee3418b717ce2418b76b86678
+TASK S: TimesheetService now groups punches into shifts by window instead of a fixed cutoff hour.
+After the merge-window dedupe, a shift starts at the first unassigned punch and includes every later
+punch within SHIFT_WINDOW_HOURS (placeholder 14) of that first punch; shiftDate is the local date of
+the first punch; a single punch keeps the missing-out path. NIGHT_SHIFT_CUTOFF_HOUR stays in config
+but is unused.
+Files: docker-compose.yml, erp-service/src/main/java/com/omvsab/erp/config/PayrollProperties.java, erp-service/src/main/java/com/omvsab/erp/service/TimesheetService.java, erp-service/src/main/resources/application.properties, erp-service/src/test/java/com/omvsab/erp/config/PayrollPropertiesStartupTest.java, erp-service/src/test/java/com/omvsab/erp/service/TimesheetServiceTest.java, erp-service/src/test/java/com/omvsab/erp/service/TimesheetShiftGroupingTest.java
+Open risks:
+- Written without compiling or running tests.
+- Two shifts that start on the same local date (at least the window apart) share one
+  (empCode, shiftDate) key; lookups by that key, such as audit decisions and the overtime map,
+  match the first one.
+- A punch within the window of a shift's first punch always joins that shift, including a
+  new entry made soon after an exit.
+- SHIFT_WINDOW_HOURS=14 is a placeholder pending the company policy.
+
+## 2026-12-05 Backdated punch quarantine
+START_HASH: a908f2ccabbd2e7ee3418b717ce2418b76b86678
+- engine.py: backdated_punch detail carries punch_recv_ts and punch_dev_epoch.
+- store.py: quarantine_backdated_punch sets corr_time to the arrival time.
+- pipeline.py: applied after retroactive corrections.
+- Why: the dataset replay showed 4 timesheet differences, all on the 3 injected backdated punches; the flag fired but the claimed time was still used for hours.
+- Verification by the author: none run. Expected: compare_roster.py shows no differences.
+- Open risk: a later retroactive correction that starts before this punch can overwrite it.
+
+## 2026-12-05 Frontend salary profiles and payslip columns
+- START_HASH: a908f2ccabbd2e7ee3418b717ce2418b76b86678
+- T1: lib/types.ts and lib/schemas.ts: Employee gets salaryMode, basicMonthly, hraMonthly, specialAllowanceMonthly, pfApplicable, esicApplicable; Payslip gets salaryMode, paidDays, lopDays, basicEarned, hraEarned, specialEarned, overtimePay, employerPf, employerEsic (number, text or null). All optional and nullable so older responses still parse.
+- T2: Employee master form has a Pay mode select (Hourly default, Monthly shows Basic, HRA, Special allowance, PF applicable, ESIC applicable and a computed monthly gross); validation runs before submit (identity fields required with the ERP length limits; monthly Basic required; amounts numbers of 0 or more). Directory table adds Mode, Basic, HRA, Special, Gross.
+- T3: PayslipTable (new) with Paid days, LOP days, Basic, HRA, Special, Overtime pay, Employer PF, Employer ESIC, showing a dash when a value is missing or null; Export payslips CSV on the salary page through the roster CSV helper; salary notice gains "Salary profiles and statutory rules are pending company policy and accountant review."
+- T4: roster rows named Unknown User get an "Unregistered PIN - not paid" pill and a Payroll note CSV column; First in and Last out are shown in the configured locale (zoneless ERP times as site wall-clock, zoned times converted to the configured time zone) while the CSV keeps raw values; pluralize helper for entries, devices, serials and flags; duplicated no user-management notice removed from the role manager; devIndicators set to false in next.config.mjs.
+- CSV change: csvCell no longer prefixes plain numeric text such as -120.50 (formulas are still prefixed).
+- No Aadhaar, PAN, UAN or ID-document field was added.
+- Verification by the author: none run against the repo (no repo or Docker access). Syntax parse, the pure-function tests with a minimal vitest stand-in, type-check of the type and schema edits, server-render smoke tests and a dry run of this script on fixtures of the expected files; tsc on the project, vitest, the build and the browser were not run.
+- Open risks: tests unexecuted and selectors may need fixes; the employee POST sends null monthly amounts and false statutory flags for hourly employees, which the backend DTO was not seen to confirm.

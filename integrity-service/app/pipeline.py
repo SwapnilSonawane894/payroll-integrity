@@ -73,6 +73,11 @@ def ingest(method, path, q, body, recv_ts):
         else:
             clean_flags.append(f)
 
+    for f in clean_flags:  # after the retroactive updates, so they cannot overwrite it
+        d = f.get("detail", {})
+        if f.get("kind") == "backdated_punch" and "punch_recv_ts" in d:
+            store.quarantine_backdated_punch(sn, d["punch_recv_ts"], d["punch_dev_epoch"], OFFSET_S)
+
     store.add_flags(sn, clean_flags)
     return clean_flags
 
