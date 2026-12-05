@@ -73,7 +73,9 @@ public class TimesheetService {
                 .collect(Collectors.groupingBy(AttEvent::getPin));
 
         List<TimesheetDTO> timesheets = new ArrayList<>();
-        int cutoffHour = payrollProperties.getNightShiftCutoffHour();
+        // NIGHT_SHIFT_CUTOFF_HOUR is still configured but no longer used here: shifts are grouped by
+        // a window that starts at each shift's first punch (SHIFT_WINDOW_HOURS).
+        Duration shiftWindow = Duration.ofSeconds(Math.round(payrollProperties.getShiftWindowHours() * 3600.0));
         int mergeWindow = payrollProperties.getUi().getPunchMergeWindowSeconds();
         double repeatMissStep = payrollProperties.getTuning().getRepeatMissPenaltyHours();
         ZoneOffset siteOffset = ZoneOffset.ofTotalSeconds(payrollProperties.getSiteUtcOffsetMinutes() * 60);
@@ -97,20 +99,27 @@ public class TimesheetService {
                 }
             }
 
-            Map<LocalDate, List<AttEvent>> eventsByLogicalDay = empEvents.stream()
-                    .collect(Collectors.groupingBy(e -> {
-                        LocalDateTime dt = getWitnessCorrectedTime(e);
-                        return dt.getHour() < cutoffHour ? dt.toLocalDate().minusDays(1) : dt.toLocalDate();
-                    }, TreeMap::new, Collectors.toList()));
+            // empEvents is already sorted by witness-corrected time. A shift starts at the first
+            // unassigned punch and takes every later punch within shiftWindow of that first punch.
+            List<List<AttEvent>> shifts = new ArrayList<>();
+            int shiftStartIndex = 0;
+            while (shiftStartIndex < empEvents.size()) {
+                LocalDateTime windowEnd = getWitnessCorrectedTime(empEvents.get(shiftStartIndex)).plus(shiftWindow);
+                int shiftEndIndex = shiftStartIndex + 1;
+                while (shiftEndIndex < empEvents.size()
+                        && !getWitnessCorrectedTime(empEvents.get(shiftEndIndex)).isAfter(windowEnd)) {
+                    shiftEndIndex++;
+                }
+                shifts.add(new ArrayList<>(empEvents.subList(shiftStartIndex, shiftEndIndex)));
+                shiftStartIndex = shiftEndIndex;
+            }
 
             List<Double> historicalShiftDurations = new ArrayList<>();
             double repeatMissPenalty = 0.0;
 
-            for (Map.Entry<LocalDate, List<AttEvent>> dayEntry : eventsByLogicalDay.entrySet()) {
-                LocalDate shiftDate = dayEntry.getKey();
-                List<AttEvent> dayEvents = dayEntry.getValue();
-
+            for (List<AttEvent> dayEvents : shifts) {
                 LocalDateTime firstIn = getWitnessCorrectedTime(dayEvents.get(0));
+                LocalDate shiftDate = firstIn.toLocalDate();
                 LocalDateTime lastOut = dayEvents.size() > 1
                         ? getWitnessCorrectedTime(dayEvents.get(dayEvents.size() - 1))
                         : null;

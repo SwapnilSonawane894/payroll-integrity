@@ -18,18 +18,22 @@ public class EmployeeController {
 
     @PostMapping
     public Employee createEmployee(@Valid @RequestBody EmployeeDTO dto) {
-        return employeeRepository.findByEmpCode(dto.getEmpCode())
-                .map(existing -> {
-                    existing.setFullName(dto.getFullName());
-                    existing.setDepartment(dto.getDepartment());
-                    return employeeRepository.save(existing);
-                })
-                .orElseGet(() -> {
-                    Employee e = new Employee();
-                    e.setEmpCode(dto.getEmpCode());
-                    e.setFullName(dto.getFullName());
-                    e.setDepartment(dto.getDepartment());
-                    return employeeRepository.save(e);
-                });
+        Employee e = employeeRepository.findByEmpCode(dto.getEmpCode()).orElseGet(Employee::new);
+        e.setEmpCode(dto.getEmpCode());
+        e.setFullName(dto.getFullName());
+        e.setDepartment(dto.getDepartment());
+        applySalaryProfile(e, dto);
+        return employeeRepository.save(e);
+    }
+
+    private static void applySalaryProfile(Employee e, EmployeeDTO dto) {
+        boolean monthly = Employee.MONTHLY.equals(dto.getSalaryMode());
+        e.setSalaryMode(monthly ? Employee.MONTHLY : Employee.HOURLY);
+        e.setBasicMonthly(dto.getBasicMonthly());
+        e.setHraMonthly(monthly && dto.getHraMonthly() == null ? Double.valueOf(0.0) : dto.getHraMonthly());
+        e.setSpecialAllowanceMonthly(monthly && dto.getSpecialAllowanceMonthly() == null
+                ? Double.valueOf(0.0) : dto.getSpecialAllowanceMonthly());
+        e.setPfApplicable(dto.getPfApplicable() == null ? Boolean.TRUE : dto.getPfApplicable());
+        e.setEsicApplicable(dto.getEsicApplicable() == null ? Boolean.TRUE : dto.getEsicApplicable());
     }
 }

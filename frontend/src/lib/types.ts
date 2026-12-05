@@ -33,17 +33,33 @@ export interface ApiErrorBody {
   details: string[];
 }
 
+export type SalaryMode = "HOURLY" | "MONTHLY";
+/** Backend decimals may arrive as numbers or as numeric text. */
+export type NumericOrText = number | string | null;
+
 export interface Employee {
   id: number;
   empCode: string;
   fullName: string;
   department: string;
+  salaryMode?: SalaryMode | null;
+  basicMonthly?: number | null;
+  hraMonthly?: number | null;
+  specialAllowanceMonthly?: number | null;
+  pfApplicable?: boolean | null;
+  esicApplicable?: boolean | null;
 }
 
 export interface EmployeeInput {
   empCode: string;
   fullName: string;
   department: string;
+  salaryMode?: SalaryMode;
+  basicMonthly?: number | null;
+  hraMonthly?: number | null;
+  specialAllowanceMonthly?: number | null;
+  pfApplicable?: boolean;
+  esicApplicable?: boolean;
 }
 
 export interface Device {
@@ -242,4 +258,13 @@ export interface Payslip {
   esicDeduction: number;
   professionalTax: number;
   netSalary: number;
+  salaryMode?: NumericOrText;
+  paidDays?: NumericOrText;
+  lopDays?: NumericOrText;
+  basicEarned?: NumericOrText;
+  hraEarned?: NumericOrText;
+  specialEarned?: NumericOrText;
+  overtimePay?: NumericOrText;
+  employerPf?: NumericOrText;
+  employerEsic?: NumericOrText;
 }

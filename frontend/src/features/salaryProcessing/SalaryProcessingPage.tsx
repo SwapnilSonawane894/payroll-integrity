@@ -14,7 +14,7 @@ import type {
   PayrollPeriodInput,
   Payslip,
 } from "@/lib/types";
-import { formatCurrency, formatDateTime, formatHours, minutesToHours } from "@/lib/utils";
+import { formatDateTime, formatHours, minutesToHours } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { LoadingState, ErrorPanel, EmptyState } from "@/components/ui/PageStates";
@@ -23,6 +23,10 @@ import { OvertimeApprover } from "@/app/(payroll)/_components/OvertimeApprover";
 import { page } from "@/features/shared/page";
 import { PayrollConfigurationNotice } from "@/features/shared/PayrollConfigurationNotice";
 import { overtimeRecordListSchema, payrollAdjustmentListSchema, payrollPeriodListSchema, payslipListSchema } from "@/lib/schemas";
+import { PayslipTable } from "@/features/salaryProcessing/PayslipTable";
+import { payslipCsv, payslipFilename } from "@/features/salaryProcessing/payslipCsv";
+import { downloadTextFile } from "@/features/roster/downloadFile";
+import { pluralize } from "@/features/shared/format";
 
 export function SalaryProcessingPage() {
   const config = useAppConfig();
@@ -62,8 +66,15 @@ export function SalaryProcessingPage() {
     } catch (error) { toast.error(displayApiError(error)); }
     finally { setBusyOvertimeId(null); }
   }
+  function exportPayslips(rows: Payslip[]) {
+    const filename = payslipFilename(selectedCode);
+    try {
+      downloadTextFile(filename, payslipCsv(rows), "text/csv");
+      toast.success(`Exported ${pluralize(rows.length, "payslip", "payslips")} to ${filename}.`);
+    } catch (error) { toast.error(displayApiError(error)); }
+  }
   return <main className="page-wrap">{page("Payroll ledger", "Salary processing", "Prepare periods, reconcile minute-level ledger deltas and inspect generated payslips.")}
-    <PayrollConfigurationNotice />
+    <PayrollConfigurationNotice extra="Salary profiles and statutory rules are pending company policy and accountant review." />
     {(periods.isLoading || adjustments.isLoading) ? <LoadingState rows={5} /> : (periods.error || adjustments.error) ? <ErrorPanel error={periods.error || adjustments.error} retry={() => { void Promise.all([periods.mutate(), adjustments.mutate()]); }} /> :
     <div className="section-grid">
       <section className="panel-white span-12"><div className="panel-heading"><h2 className="panel-title">Payroll periods</h2><Button onClick={reconcile} disabled={busy !== ""}>Reconcile adjustments</Button></div>
@@ -81,7 +92,7 @@ export function SalaryProcessingPage() {
         <Button disabled={busy !== ""}>Create period</Button>
       </form></div></section>
       <section className="panel-white span-7"><div className="panel-heading"><h2 className="panel-title">Adjustment ledger</h2><span className="panel-caption">Deltas stored as integer minutes</span></div>{!adjustments.data?.length ? <EmptyState title="No ledger adjustments" detail="Reconciliation adjustments returned by the ERP will appear here." /> : <div className="table-wrap"><table><thead><tr><th>Employee</th><th>Version</th><th>Regular delta</th><th>Overtime delta</th><th>Reason</th><th>Created</th></tr></thead><tbody>{adjustments.data.map((item) => <tr key={item.id}><td className="mono">{item.empCode}</td><td>{item.adjustmentVersion}</td><td>{formatHours(minutesToHours(item.regularDeltaMinutes), config.locale)} h</td><td>{formatHours(minutesToHours(item.otDeltaMinutes), config.locale)} h</td><td>{item.reason}</td><td className="small">{formatDateTime(item.createdAt, config.locale, config.timeZone)}</td></tr>)}</tbody></table></div>}</section>
-      {selectedCode && <section className="panel-white span-12"><div className="panel-heading"><h2 className="panel-title">Payslips · {selectedCode}</h2><Button variant="quiet" onClick={() => setSelectedCode("")}>Close view</Button></div>{slips.isLoading ? <LoadingState rows={4} /> : slips.error ? <ErrorPanel error={slips.error} retry={() => { void slips.mutate(); }} /> : !slips.data?.length ? <EmptyState title="No payslips generated" detail="No payslips were returned for this payroll period." /> : <div className="table-wrap"><table><thead><tr><th>Employee</th><th>Regular</th><th>Approved OT</th><th>Suppressed OT</th><th>Pending OT</th><th>Gross</th><th>PF</th><th>ESIC</th><th>Professional tax</th><th>Net</th></tr></thead><tbody>{slips.data.map((slip) => <tr key={`${slip.periodCode}-${slip.empCode}`}><td>{slip.empName}<div className="mono muted">{slip.empCode}</div></td><td>{formatHours(slip.totalRegularHours, config.locale)} h</td><td>{formatHours(slip.totalApprovedOvertime, config.locale)} h</td><td>{formatHours(slip.suppressedFraudOvertime, config.locale)} h</td><td>{formatHours(slip.pendingAuditOvertime, config.locale)} h</td><td>{formatCurrency(slip.grossSalary, config.locale, config.currency)}</td><td>{formatCurrency(slip.pfDeduction, config.locale, config.currency)}</td><td>{formatCurrency(slip.esicDeduction, config.locale, config.currency)}</td><td>{formatCurrency(slip.professionalTax, config.locale, config.currency)}</td><td><strong>{formatCurrency(slip.netSalary, config.locale, config.currency)}</strong></td></tr>)}</tbody></table></div>}</section>}
+      {selectedCode && <section className="panel-white span-12"><div className="panel-heading"><h2 className="panel-title">Payslips · {selectedCode}</h2><div className="toolbar">{slips.data?.length ? <Button variant="secondary" onClick={() => exportPayslips(slips.data ?? [])}>Export payslips CSV</Button> : null}<Button variant="quiet" onClick={() => setSelectedCode("")}>Close view</Button></div></div>{slips.isLoading ? <LoadingState rows={4} /> : slips.error ? <ErrorPanel error={slips.error} retry={() => { void slips.mutate(); }} /> : !slips.data?.length ? <EmptyState title="No payslips generated" detail="No payslips were returned for this payroll period." /> : <PayslipTable slips={slips.data} locale={config.locale} currency={config.currency} />}</section>}
     </div>}
     <ConfirmDialog
       open={closing !== null}

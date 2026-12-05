@@ -14,6 +14,7 @@ import { PayrollConfigurationNotice } from "@/features/shared/PayrollConfigurati
 import { currentMonth, filterByMonth, monthOptions } from "@/features/roster/rosterMonth";
 import { rosterCsv, rosterFilename } from "@/features/roster/rosterCsv";
 import { downloadTextFile } from "@/features/roster/downloadFile";
+import { pluralize } from "@/features/shared/format";
 import { timesheetListSchema } from "@/lib/schemas";
 
 export function MonthlyRosterPage() {
@@ -36,7 +37,7 @@ export function MonthlyRosterPage() {
     const filename = rosterFilename(month);
     try {
       downloadTextFile(filename, rosterCsv(rows), "text/csv");
-      toast.success(`Exported ${rows.length} ${rows.length === 1 ? "entry" : "entries"} to ${filename}.`);
+      toast.success(`Exported ${pluralize(rows.length, "entry", "entries")} to ${filename}.`);
     } catch (error) { toast.error(displayApiError(error)); }
   }
   const all = timesheets.data ?? [];
@@ -53,10 +54,10 @@ export function MonthlyRosterPage() {
           </select>
         </div>
         <Button variant="secondary" disabled={!rows.length} onClick={() => exportCsv(rows)}>Export CSV</Button>
-        <span className="small muted">{rows.length} of {all.length} entries</span>
+        <span className="small muted">{rows.length} of {pluralize(all.length, "entry", "entries")}</span>
       </div>
       {rows.length
-        ? <section className="panel-white"><div className="panel-heading"><h2 className="panel-title">Timesheet review</h2><span className="panel-caption">{rows.length} entries · hours in ERP time</span></div><TimesheetGrid rows={rows} onResolve={resolve} busyKey={busyKey} locale={config.locale} /></section>
+        ? <section className="panel-white"><div className="panel-heading"><h2 className="panel-title">Timesheet review</h2><span className="panel-caption">{pluralize(rows.length, "entry", "entries")} · hours in ERP time</span></div><TimesheetGrid rows={rows} onResolve={resolve} busyKey={busyKey} locale={config.locale} timeZone={config.timeZone} /></section>
         : <div className="panel"><EmptyState title="No roster entries for this month" detail="Choose another month or All months." /></div>}
     </>}
   </main>;

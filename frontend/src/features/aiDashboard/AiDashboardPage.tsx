@@ -12,6 +12,7 @@ import { AnomalyChart } from "@/app/(ai)/_components/AnomalyChart";
 import { FlagTimeline } from "@/app/(ai)/_components/FlagTimeline";
 import { page } from "@/features/shared/page";
 import { deviceDashboardSchema, systemIntegrityReportSchema } from "@/lib/schemas";
+import { pluralize } from "@/features/shared/format";
 
 export function AiDashboardPage() {
   const config = useAppConfig();
@@ -29,7 +30,7 @@ export function AiDashboardPage() {
   return <main className="page-wrap">
     {page("System overview", "AI dashboard", "A live view of device integrity, anomaly signals and payroll risk.")}
     <div className="metric-grid">
-      <Metric label="Registered devices" value={data.hardwareFleet.registered_devices} note={`${data.hardwareFleet.device_list.length} serials in active fleet`} />
+      <Metric label="Registered devices" value={data.hardwareFleet.registered_devices} note={`${pluralize(data.hardwareFleet.device_list.length, "serial", "serials")} in active fleet`} />
       <Metric label="Punches ingested" value={data.hardwareFleet.total_punches_ingested.toLocaleString(config.locale)} note={data.hardwareFleet.live_ingestion_active ? "Live ingestion active" : "Live ingestion inactive"} />
       <Metric label="Anomalies detected" value={data.aiTrustSummary.total_anomalies_detected.toLocaleString(config.locale)} note={`Report latency ${data.latencyMs} ms`} />
       <Metric label="Quarantined overtime" value={data.payrollRiskSummary.quarantined_overtime_claims} note={`${data.payrollRiskSummary.pending_imputation_shifts} shifts awaiting imputation`} />
@@ -45,7 +46,7 @@ export function AiDashboardPage() {
         <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}><span className="status-pill">{data.activeLearningModel.active_learning_trained ? "Trained" : "Cold start"}</span><span className="small muted">{data.activeLearningModel.supervisor_decisions_recorded} supervisor decisions recorded</span></div>
         {!data.activeLearningModel.active_learning_trained && <p className="notice" style={{ marginTop: 14 }}><strong>Cold-start state.</strong> activeLearningModel.active_learning_trained is false; model feedback has not reached its trained state.</p>}
       </div></section>
-      <section className="panel-white span-7"><div className="panel-heading"><h2 className="panel-title">Latest device flags</h2><span className="panel-caption">{allFlags.length} flags across selected fleet</span></div><div className="panel-body">
+      <section className="panel-white span-7"><div className="panel-heading"><h2 className="panel-title">Latest device flags</h2><span className="panel-caption">{pluralize(allFlags.length, "flag", "flags")} across selected fleet</span></div><div className="panel-body">
         {dashboards.error ? <ErrorPanel error={dashboards.error} retry={() => { void dashboards.mutate(); }} /> : dashboards.isLoading ? <LoadingState rows={3} /> : <FlagTimeline flags={allFlags} locale={config.locale} timeZone={config.timeZone} />}
       </div></section>
       <section className="panel-white span-12"><div className="panel-heading"><h2 className="panel-title">Hardware fleet</h2><span className="panel-caption">Device dashboards queried only for reported serials</span></div>

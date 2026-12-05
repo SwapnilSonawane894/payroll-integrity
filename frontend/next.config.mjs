@@ -37,6 +37,7 @@ const nextConfig = {
   reactStrictMode: true,
   output: "standalone",
   poweredByHeader: false,
+  devIndicators: false,
   allowedDevOrigins: ["localhost", "127.0.0.1", ...(previewHost ? [previewHost] : [])],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

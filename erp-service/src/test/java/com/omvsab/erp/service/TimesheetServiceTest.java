@@ -46,6 +46,7 @@ class TimesheetServiceTest {
         props.setSiteUtcOffsetMinutes(330);
         props.setStandardShiftHours(8.0);
         props.setNightShiftCutoffHour(4);
+        props.setShiftWindowHours(14.0);
         props.getUi().setPunchMergeWindowSeconds(60);
         props.getUi().setMissingPunchGraceHours(2);
         props.getTuning().setTrustWindowBufferSeconds(1800);

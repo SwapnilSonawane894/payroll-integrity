@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -30,19 +32,22 @@ public class PayrollService {
     private final OvertimeService overtimeService;
     private final EmployeeRepository employeeRepository;
     private final TransactionTemplate transactionTemplate;
+    private final PayrollProperties payrollProperties;
 
     public PayrollService(PayrollPeriodRepository periodRepository,
                           PayrollAdjustmentRepository adjustmentRepository,
                           TimesheetService timesheetService,
                           OvertimeService overtimeService,
                           EmployeeRepository employeeRepository,
-                          TransactionTemplate transactionTemplate) {
+                          TransactionTemplate transactionTemplate,
+                          PayrollProperties payrollProperties) {
         this.periodRepository = periodRepository;
         this.adjustmentRepository = adjustmentRepository;
         this.timesheetService = timesheetService;
         this.overtimeService = overtimeService;
         this.employeeRepository = employeeRepository;
         this.transactionTemplate = transactionTemplate;
+        this.payrollProperties = payrollProperties;
     }
 
     public static class EmployeePayable {
@@ -56,27 +61,36 @@ public class PayrollService {
         List<TimesheetDTO> allTimesheets = timesheetService.generateTimesheets();
         List<OvertimeRecordDTO> otRecords = overtimeService.calculateOvertimeAudit();
 
-        Set<String> officialEmpCodes = employeeRepository.findAll().stream()
-                .map(Employee::getEmpCode)
-                .collect(Collectors.toSet());
+        Map<String, Employee> employees = employeeRepository.findAll().stream()
+                .collect(Collectors.toMap(Employee::getEmpCode, e -> e, (a, b) -> a));
 
         Map<String, OvertimeRecordDTO> otMap = otRecords.stream()
                 .collect(Collectors.toMap(r -> r.getEmpCode() + ":" + r.getShiftDate(), r -> r, (e, r) -> e));
 
         Map<String, List<TimesheetDTO>> shiftsByEmp = allTimesheets.stream()
-                .filter(ts -> officialEmpCodes.contains(ts.getEmpCode()))
+                .filter(ts -> employees.containsKey(ts.getEmpCode()))
                 .filter(ts -> !ts.getShiftDate().isBefore(period.getStartDate()) && !ts.getShiftDate().isAfter(period.getEndDate()))
                 .collect(Collectors.groupingBy(TimesheetDTO::getEmpCode));
+
+        PayrollProperties.Attendance attendance = payrollProperties.getAttendance();
+        double standardShiftHours = payrollProperties.getStandardShiftHours();
 
         Map<String, EmployeePayable> payableMap = new HashMap<>();
 
         for (Map.Entry<String, List<TimesheetDTO>> entry : shiftsByEmp.entrySet()) {
             EmployeePayable payable = new EmployeePayable();
+            Employee employee = employees.get(entry.getKey());
+            boolean monthly = Employee.MONTHLY.equals(employee.getSalaryMode());
+            Map<LocalDate, Double> hoursByDate = new HashMap<>();
+
             for (TimesheetDTO ts : entry.getValue()) {
                 double shiftHours = ts.getTotalHours() != null ? ts.getTotalHours() : 0.0;
-                
+
                 if (shiftHours == 0.0 && ApprovalStatus.SUPERVISOR_RESOLVED.name().equals(ts.getApprovalStatus())) {
                     shiftHours = ts.getImputedHours() != null ? ts.getImputedHours() : 0.0;
+                }
+                if (monthly) {
+                    hoursByDate.merge(ts.getShiftDate(), shiftHours, Double::sum);
                 }
 
                 OvertimeRecordDTO ot = otMap.get(entry.getKey() + ":" + ts.getShiftDate());
@@ -96,6 +110,15 @@ public class PayrollService {
                 } else {
                     payable.regularMinutes += (int) Math.round(shiftHours * 60);
                 }
+            }
+
+            if (monthly) {
+                // MONTHLY regular time comes from paid days; OT minutes above stay as for HOURLY.
+                Set<DayOfWeek> weeklyOff = new HashSet<>(attendance.getWeeklyOffDays());
+                MonthlySalaryCalculator.Attendance days = MonthlySalaryCalculator.attendance(
+                        period.getStartDate(), period.getEndDate(), weeklyOff, attendance.holidayDates(),
+                        hoursByDate, attendance.getFullDayMinHours(), attendance.getHalfDayMinHours());
+                payable.regularMinutes = MonthlySalaryCalculator.paidMinutes(days.paidDays(), standardShiftHours);
             }
             payableMap.put(entry.getKey(), payable);
         }

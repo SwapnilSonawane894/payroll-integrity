@@ -1,15 +1,26 @@
 package com.omvsab.erp.config;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.validation.annotation.Validated;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 @Configuration
 @ConfigurationProperties(prefix = "payroll")
@@ -21,13 +32,19 @@ public class PayrollProperties {
     private int siteUtcOffsetMinutes;
     @Positive
     private double standardShiftHours;
+    // Kept for configuration compatibility only: TimesheetService no longer uses it (shifts are
+    // grouped by shiftWindowHours from their first punch).
     @Min(0) @Max(23)
     private int nightShiftCutoffHour;
+    // A shift starts at its first punch and includes every later punch within this many hours of it.
+    @Positive
+    private double shiftWindowHours;
 
     @Valid private Ui ui = new Ui();
     @Valid private Audit audit = new Audit();
     @Valid private Finance finance = new Finance();
     @Valid private Tuning tuning = new Tuning();
+    @Valid private Attendance attendance = new Attendance();
 
     public static class Ui {
         @Positive private int maxRecentPunches;
@@ -74,9 +91,10 @@ public class PayrollProperties {
         public double getTimesheetUncertainty() { return timesheetUncertainty; }
         public void setTimesheetUncertainty(double timesheetUncertainty) { this.timesheetUncertainty = timesheetUncertainty; }
         public static class Messages {
-            @NotBlank private String red;
-            @NotBlank private String amber;
-            @NotBlank private String green;
+            // The Pattern rejects an unresolved ${VAR} placeholder that the binder leaves as literal text.
+            @NotBlank @Pattern(regexp = "^(?!\\$\\{).*$", message = "unresolved placeholder") private String red;
+            @NotBlank @Pattern(regexp = "^(?!\\$\\{).*$", message = "unresolved placeholder") private String amber;
+            @NotBlank @Pattern(regexp = "^(?!\\$\\{).*$", message = "unresolved placeholder") private String green;
             public String getRed() { return red; }
             public void setRed(String red) { this.red = red; }
             public String getAmber() { return amber; }
@@ -94,6 +112,15 @@ public class PayrollProperties {
         @PositiveOrZero @DecimalMax("1.0") private double pfRate;
         @Positive private double esicWageCeiling;
         @PositiveOrZero @DecimalMax("1.0") private double esicRate;
+
+        // MONTHLY salary settings
+        @Positive private double pfWageCeiling;
+        @PositiveOrZero @DecimalMax("1.0") private double employerPfRate;
+        @PositiveOrZero @DecimalMax("1.0") private double employerEsicRate;
+        @NotBlank @Pattern(regexp = "^(BASIC|GROSS)$", message = "must be BASIC or GROSS") private String esicBasis;
+        @PositiveOrZero private double monthlyPtDeduction;
+        @Positive private double monthlyOtDivisorDays;
+
         public double getHourlyRateInr() { return hourlyRateInr; }
         public void setHourlyRateInr(double hourlyRateInr) { this.hourlyRateInr = hourlyRateInr; }
         public double getOtMultiplier() { return otMultiplier; }
@@ -108,6 +135,62 @@ public class PayrollProperties {
         public void setEsicWageCeiling(double esicWageCeiling) { this.esicWageCeiling = esicWageCeiling; }
         public double getEsicRate() { return esicRate; }
         public void setEsicRate(double esicRate) { this.esicRate = esicRate; }
+        public double getPfWageCeiling() { return pfWageCeiling; }
+        public void setPfWageCeiling(double pfWageCeiling) { this.pfWageCeiling = pfWageCeiling; }
+        public double getEmployerPfRate() { return employerPfRate; }
+        public void setEmployerPfRate(double employerPfRate) { this.employerPfRate = employerPfRate; }
+        public double getEmployerEsicRate() { return employerEsicRate; }
+        public void setEmployerEsicRate(double employerEsicRate) { this.employerEsicRate = employerEsicRate; }
+        public String getEsicBasis() { return esicBasis; }
+        public void setEsicBasis(String esicBasis) { this.esicBasis = esicBasis; }
+        public double getMonthlyPtDeduction() { return monthlyPtDeduction; }
+        public void setMonthlyPtDeduction(double monthlyPtDeduction) { this.monthlyPtDeduction = monthlyPtDeduction; }
+        public double getMonthlyOtDivisorDays() { return monthlyOtDivisorDays; }
+        public void setMonthlyOtDivisorDays(double monthlyOtDivisorDays) { this.monthlyOtDivisorDays = monthlyOtDivisorDays; }
+    }
+
+    public static class Attendance {
+        @NotNull private List<DayOfWeek> weeklyOffDays = new ArrayList<>();
+        @NotNull private List<String> holidays = new ArrayList<>();
+        @Positive private double fullDayMinHours;
+        @Positive private double halfDayMinHours;
+
+        public List<DayOfWeek> getWeeklyOffDays() { return weeklyOffDays; }
+        public void setWeeklyOffDays(List<DayOfWeek> weeklyOffDays) { this.weeklyOffDays = weeklyOffDays; }
+        public List<String> getHolidays() { return holidays; }
+        public void setHolidays(List<String> holidays) { this.holidays = holidays; }
+        public double getFullDayMinHours() { return fullDayMinHours; }
+        public void setFullDayMinHours(double fullDayMinHours) { this.fullDayMinHours = fullDayMinHours; }
+        public double getHalfDayMinHours() { return halfDayMinHours; }
+        public void setHalfDayMinHours(double halfDayMinHours) { this.halfDayMinHours = halfDayMinHours; }
+
+        /** Holidays parsed as ISO dates; blank entries are skipped. */
+        public Set<LocalDate> holidayDates() {
+            Set<LocalDate> dates = new LinkedHashSet<>();
+            if (holidays != null) {
+                for (String raw : holidays) {
+                    if (raw != null && !raw.isBlank()) {
+                        dates.add(LocalDate.parse(raw.trim()));
+                    }
+                }
+            }
+            return dates;
+        }
+
+        @AssertTrue(message = "holidays must be ISO dates (YYYY-MM-DD)")
+        public boolean isHolidaysIso() {
+            try {
+                holidayDates();
+                return true;
+            } catch (DateTimeParseException e) {
+                return false;
+            }
+        }
+
+        @AssertTrue(message = "halfDayMinHours must be below fullDayMinHours")
+        public boolean isHalfDayBelowFullDay() {
+            return halfDayMinHours < fullDayMinHours;
+        }
     }
 
     public static class Tuning {
@@ -150,6 +233,8 @@ public class PayrollProperties {
     public void setStandardShiftHours(double standardShiftHours) { this.standardShiftHours = standardShiftHours; }
     public int getNightShiftCutoffHour() { return nightShiftCutoffHour; }
     public void setNightShiftCutoffHour(int nightShiftCutoffHour) { this.nightShiftCutoffHour = nightShiftCutoffHour; }
+    public double getShiftWindowHours() { return shiftWindowHours; }
+    public void setShiftWindowHours(double shiftWindowHours) { this.shiftWindowHours = shiftWindowHours; }
     public Ui getUi() { return ui; }
     public void setUi(Ui ui) { this.ui = ui; }
     public Audit getAudit() { return audit; }
@@ -158,4 +243,6 @@ public class PayrollProperties {
     public void setFinance(Finance finance) { this.finance = finance; }
     public Tuning getTuning() { return tuning; }
     public void setTuning(Tuning tuning) { this.tuning = tuning; }
+    public Attendance getAttendance() { return attendance; }
+    public void setAttendance(Attendance attendance) { this.attendance = attendance; }
 }

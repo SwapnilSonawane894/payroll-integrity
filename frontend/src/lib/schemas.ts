@@ -17,9 +17,17 @@ import type {
 const nullableString = z.string().nullable().default(null);
 const nullableNumber = z.number().nullable().default(null);
 const nullableBoolean = z.boolean().nullable().default(null);
+const looseValue = z.union([z.number(), z.string()]).nullable().optional();
 
 export const employeeSchema = z.object({
   id: z.number(), empCode: z.string(), fullName: z.string(), department: z.string(),
+  // Salary profile: absent in older responses, null when not set.
+  salaryMode: z.enum(["HOURLY", "MONTHLY"]).nullable().optional(),
+  basicMonthly: z.number().nullable().optional(),
+  hraMonthly: z.number().nullable().optional(),
+  specialAllowanceMonthly: z.number().nullable().optional(),
+  pfApplicable: z.boolean().nullable().optional(),
+  esicApplicable: z.boolean().nullable().optional(),
 }).passthrough();
 
 export const deviceSchema = z.object({
@@ -169,6 +177,16 @@ export const payslipSchema = z.object({
   esicDeduction: z.number(),
   professionalTax: z.number(),
   netSalary: z.number(),
+  // Salary profile fields: absent in older responses; the backend may send numbers or numeric text.
+  salaryMode: looseValue,
+  paidDays: looseValue,
+  lopDays: looseValue,
+  basicEarned: looseValue,
+  hraEarned: looseValue,
+  specialEarned: looseValue,
+  overtimePay: looseValue,
+  employerPf: looseValue,
+  employerEsic: looseValue,
 }).passthrough();
 
 export const employeeListSchema = z.array(employeeSchema);

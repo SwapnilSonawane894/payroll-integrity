@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Timesheet } from "@/lib/types";
-import { ROSTER_CSV_HEADERS, csvCell, rosterCsv, rosterFilename } from "@/features/roster/rosterCsv";
+import { ROSTER_CSV_HEADERS, csvCell, csvDocument, rosterCsv, rosterFilename } from "@/features/roster/rosterCsv";
 
 describe("csvCell", () => {
   it("leaves plain text alone and empties null and undefined", () => {
@@ -30,8 +30,19 @@ describe("csvCell", () => {
     expect(csvCell(true)).toBe("true");
     expect(csvCell(false)).toBe("false");
   });
+  it("does not alter plain numeric text such as 1234.50 or -120.50", () => {
+    expect(csvCell("1234.50")).toBe("1234.50");
+    expect(csvCell("-120.50")).toBe("-120.50");
+    expect(csvCell("+5")).toBe("+5");
+  });
   it("does not prefix a minus sign inside the text", () => {
     expect(csvCell("EMP-01")).toBe("EMP-01");
+  });
+});
+
+describe("csvDocument", () => {
+  it("joins rows with CRLF and ends with a line break", () => {
+    expect(csvDocument(["a", "b"], [["1", "x,y"], [2, null]])).toBe('a,b\r\n1,"x,y"\r\n2,\r\n');
   });
 });
 
@@ -42,12 +53,19 @@ const row = (overrides: Partial<Timesheet>): Timesheet => ({
 });
 
 describe("rosterCsv", () => {
-  it("writes a header row and one CRLF-terminated line per entry, with raw ERP values", () => {
+  it("ends the header with a Payroll note column", () => {
+    expect(ROSTER_CSV_HEADERS[ROSTER_CSV_HEADERS.length - 1]).toBe("Payroll note");
+  });
+  it("writes raw ERP values for First in and Last out, with an empty note for registered employees", () => {
     const lines = rosterCsv([row({})]).split("\r\n");
     expect(lines[0]).toBe(ROSTER_CSV_HEADERS.join(","));
-    expect(lines[1]).toBe("E1,Asha Rao,2026-10-24,2026-10-24T09:00:00,,8,true,4,SUSPECTED_TAMPERING,PENDING_SUPERVISOR_APPROVAL,TERM-01");
+    expect(lines[1]).toBe("E1,Asha Rao,2026-10-24,2026-10-24T09:00:00,,8,true,4,SUSPECTED_TAMPERING,PENDING_SUPERVISOR_APPROVAL,TERM-01,");
     expect(lines[2]).toBe("");
     expect(lines).toHaveLength(3);
+  });
+  it("adds the payroll note for an unregistered PIN", () => {
+    const line = rosterCsv([row({ empName: "Unknown User" })]).split("\r\n")[1];
+    expect(line.endsWith(",Unregistered PIN - not paid")).toBe(true);
   });
   it("writes just the header when there are no entries", () => {
     expect(rosterCsv([])).toBe(`${ROSTER_CSV_HEADERS.join(",")}\r\n`);
@@ -57,7 +75,6 @@ describe("rosterCsv", () => {
     const line = csv.split("\r\n")[1];
     expect(line).toContain('"Rao, Asha"');
     expect(line).toContain(`"'=HYPERLINK(""http://x"")"`);
-    expect(line.endsWith(",")).toBe(true);
   });
 });
 
