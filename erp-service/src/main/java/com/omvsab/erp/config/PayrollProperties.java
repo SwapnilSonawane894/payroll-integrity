@@ -1,11 +1,13 @@
 package com.omvsab.erp.config;
 
+import com.omvsab.erp.model.enums.AbsenceType;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
@@ -45,6 +47,7 @@ public class PayrollProperties {
     @Valid private Finance finance = new Finance();
     @Valid private Tuning tuning = new Tuning();
     @Valid private Attendance attendance = new Attendance();
+    @Valid private AbsencePolicy absence = new AbsencePolicy();
 
     public static class Ui {
         @Positive private int maxRecentPunches;
@@ -193,6 +196,15 @@ public class PayrollProperties {
         }
     }
 
+    public static class AbsencePolicy {
+        // Absence types whose working days count as present for MONTHLY paid days.
+        // Placeholder policy pending the company policy and the accountant.
+        @NotEmpty private List<AbsenceType> paidTypes = new ArrayList<>();
+
+        public List<AbsenceType> getPaidTypes() { return paidTypes; }
+        public void setPaidTypes(List<AbsenceType> paidTypes) { this.paidTypes = paidTypes; }
+    }
+
     public static class Tuning {
         @Positive private int trustWindowBufferSeconds;
         @Positive private int defaultOpenShiftWindowHours;
@@ -245,4 +257,6 @@ public class PayrollProperties {
     public void setTuning(Tuning tuning) { this.tuning = tuning; }
     public Attendance getAttendance() { return attendance; }
     public void setAttendance(Attendance attendance) { this.attendance = attendance; }
+    public AbsencePolicy getAbsence() { return absence; }
+    public void setAbsence(AbsencePolicy absence) { this.absence = absence; }
 }

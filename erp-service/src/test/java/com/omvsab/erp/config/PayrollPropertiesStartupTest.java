@@ -42,6 +42,7 @@ class PayrollPropertiesStartupTest {
         env.put("STANDARD_SHIFT_HOURS", "8");
         env.put("NIGHT_SHIFT_CUTOFF_HOUR", "4");
         env.put("SHIFT_WINDOW_HOURS", "14");
+        env.put("PAYROLL_ABSENCE_PAID_TYPES", "VACATION,MEDICAL,OPERATIONAL_CLOSURE");
         env.put("UI_MAX_RECENT_PUNCHES", "20");
         env.put("UI_MAX_RECENT_FLAGS", "20");
         env.put("PUNCH_MERGE_WINDOW_SECONDS", "60");
@@ -168,6 +169,30 @@ class PayrollPropertiesStartupTest {
         Map<String, String> env = validEnvironment();
         env.put(variable, "0");
         run(env, context -> assertThat(context).hasNotFailed());
+    }
+
+    @Test
+    void absencePaidTypesBindAndRejectUnknownTypes() throws IOException {
+        run(validEnvironment(), context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(context.getBean(PayrollProperties.class).getAbsence().getPaidTypes())
+                    .containsExactly(com.omvsab.erp.model.enums.AbsenceType.VACATION,
+                            com.omvsab.erp.model.enums.AbsenceType.MEDICAL,
+                            com.omvsab.erp.model.enums.AbsenceType.OPERATIONAL_CLOSURE);
+        });
+
+        Map<String, String> withPersonal = validEnvironment();
+        withPersonal.put("PAYROLL_ABSENCE_PAID_TYPES", "VACATION,PERSONAL");
+        run(withPersonal, context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(context.getBean(PayrollProperties.class).getAbsence().getPaidTypes())
+                    .containsExactly(com.omvsab.erp.model.enums.AbsenceType.VACATION,
+                            com.omvsab.erp.model.enums.AbsenceType.PERSONAL);
+        });
+
+        Map<String, String> unknown = validEnvironment();
+        unknown.put("PAYROLL_ABSENCE_PAID_TYPES", "VACATION,HOLIDAY");
+        run(unknown, context -> assertThat(context).hasFailed());
     }
 
     @Test

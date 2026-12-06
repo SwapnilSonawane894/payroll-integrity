@@ -29,7 +29,7 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/devices/**", "/api/employees/**", "/api/payroll/**").hasRole("ADMIN")
+                .requestMatchers("/api/devices/**", "/api/employees/**", "/api/payroll/**", "/api/absences/**").hasRole("ADMIN")
                 .requestMatchers("/api/audit/**", "/api/timesheets/**", "/api/overtime/**").hasAnyRole("ADMIN", "SUPERVISOR")
                 .anyRequest().authenticated()
             )

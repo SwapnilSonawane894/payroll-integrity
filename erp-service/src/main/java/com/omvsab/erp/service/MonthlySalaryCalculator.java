@@ -60,6 +60,18 @@ public final class MonthlySalaryCalculator {
                                         Set<DayOfWeek> weeklyOff, Set<LocalDate> holidays,
                                         Map<LocalDate, Double> hoursByDate,
                                         double fullDayMinHours, double halfDayMinHours) {
+        return attendance(start, end, weeklyOff, holidays, hoursByDate, Set.of(),
+                fullDayMinHours, halfDayMinHours);
+    }
+
+    /**
+     * paidAbsenceDays are days covered by a paid absence. A working day in that set counts as a full
+     * present day unless the employee has punches (an entry in hoursByDate) that day: punches win.
+     */
+    public static Attendance attendance(LocalDate start, LocalDate end,
+                                        Set<DayOfWeek> weeklyOff, Set<LocalDate> holidays,
+                                        Map<LocalDate, Double> hoursByDate, Set<LocalDate> paidAbsenceDays,
+                                        double fullDayMinHours, double halfDayMinHours) {
         if (end.isBefore(start)) {
             throw new IllegalArgumentException("Period end is before start.");
         }
@@ -72,7 +84,9 @@ public final class MonthlySalaryCalculator {
             }
             workingDays++;
             double hours = hoursByDate.getOrDefault(day, 0.0);
-            if (hours >= fullDayMinHours) {
+            if (!hoursByDate.containsKey(day) && paidAbsenceDays.contains(day)) {
+                present += 1.0;
+            } else if (hours >= fullDayMinHours) {
                 present += 1.0;
             } else if (hours >= halfDayMinHours) {
                 present += 0.5;

@@ -3,12 +3,15 @@ package com.omvsab.erp.service;
 import com.omvsab.erp.config.PayrollProperties;
 import com.omvsab.erp.dto.OvertimeRecordDTO;
 import com.omvsab.erp.dto.TimesheetDTO;
+import com.omvsab.erp.model.Absence;
 import com.omvsab.erp.model.Employee;
 import com.omvsab.erp.model.PayrollAdjustment;
 import com.omvsab.erp.model.PayrollPeriod;
+import com.omvsab.erp.model.enums.AbsenceType;
 import com.omvsab.erp.model.enums.ApprovalStatus;
 import com.omvsab.erp.model.enums.OvertimeStatus;
 import com.omvsab.erp.model.enums.PeriodStatus;
+import com.omvsab.erp.repository.AbsenceRepository;
 import com.omvsab.erp.repository.EmployeeRepository;
 import com.omvsab.erp.repository.PayrollAdjustmentRepository;
 import com.omvsab.erp.repository.PayrollPeriodRepository;
@@ -33,6 +36,7 @@ public class PayrollService {
     private final EmployeeRepository employeeRepository;
     private final TransactionTemplate transactionTemplate;
     private final PayrollProperties payrollProperties;
+    private final AbsenceRepository absenceRepository;
 
     public PayrollService(PayrollPeriodRepository periodRepository,
                           PayrollAdjustmentRepository adjustmentRepository,
@@ -40,7 +44,8 @@ public class PayrollService {
                           OvertimeService overtimeService,
                           EmployeeRepository employeeRepository,
                           TransactionTemplate transactionTemplate,
-                          PayrollProperties payrollProperties) {
+                          PayrollProperties payrollProperties,
+                          AbsenceRepository absenceRepository) {
         this.periodRepository = periodRepository;
         this.adjustmentRepository = adjustmentRepository;
         this.timesheetService = timesheetService;
@@ -48,6 +53,7 @@ public class PayrollService {
         this.employeeRepository = employeeRepository;
         this.transactionTemplate = transactionTemplate;
         this.payrollProperties = payrollProperties;
+        this.absenceRepository = absenceRepository;
     }
 
     public static class EmployeePayable {
@@ -74,10 +80,22 @@ public class PayrollService {
 
         PayrollProperties.Attendance attendance = payrollProperties.getAttendance();
         double standardShiftHours = payrollProperties.getStandardShiftHours();
+        Set<DayOfWeek> weeklyOff = new HashSet<>(attendance.getWeeklyOffDays());
+        Set<LocalDate> holidays = attendance.holidayDates();
+
+        // Days covered by a paid absence, for MONTHLY employees only. A MONTHLY employee whose paid
+        // absence covers a working day is paid even with no punches in the period.
+        Map<String, Set<LocalDate>> paidAbsenceDays = paidAbsenceDaysByEmployee(period, employees);
+        Map<String, List<TimesheetDTO>> shiftsToPay = new HashMap<>(shiftsByEmp);
+        for (Map.Entry<String, Set<LocalDate>> absent : paidAbsenceDays.entrySet()) {
+            if (!shiftsToPay.containsKey(absent.getKey()) && hasWorkingDay(absent.getValue(), weeklyOff, holidays)) {
+                shiftsToPay.put(absent.getKey(), List.of());
+            }
+        }
 
         Map<String, EmployeePayable> payableMap = new HashMap<>();
 
-        for (Map.Entry<String, List<TimesheetDTO>> entry : shiftsByEmp.entrySet()) {
+        for (Map.Entry<String, List<TimesheetDTO>> entry : shiftsToPay.entrySet()) {
             EmployeePayable payable = new EmployeePayable();
             Employee employee = employees.get(entry.getKey());
             boolean monthly = Employee.MONTHLY.equals(employee.getSalaryMode());
@@ -114,15 +132,47 @@ public class PayrollService {
 
             if (monthly) {
                 // MONTHLY regular time comes from paid days; OT minutes above stay as for HOURLY.
-                Set<DayOfWeek> weeklyOff = new HashSet<>(attendance.getWeeklyOffDays());
                 MonthlySalaryCalculator.Attendance days = MonthlySalaryCalculator.attendance(
-                        period.getStartDate(), period.getEndDate(), weeklyOff, attendance.holidayDates(),
-                        hoursByDate, attendance.getFullDayMinHours(), attendance.getHalfDayMinHours());
+                        period.getStartDate(), period.getEndDate(), weeklyOff, holidays,
+                        hoursByDate, paidAbsenceDays.getOrDefault(entry.getKey(), Set.of()),
+                        attendance.getFullDayMinHours(), attendance.getHalfDayMinHours());
                 payable.regularMinutes = MonthlySalaryCalculator.paidMinutes(days.paidDays(), standardShiftHours);
             }
             payableMap.put(entry.getKey(), payable);
         }
         return payableMap;
+    }
+
+    private Map<String, Set<LocalDate>> paidAbsenceDaysByEmployee(PayrollPeriod period,
+                                                                  Map<String, Employee> employees) {
+        boolean anyMonthly = employees.values().stream().anyMatch(e -> Employee.MONTHLY.equals(e.getSalaryMode()));
+        Set<String> paidTypes = payrollProperties.getAbsence().getPaidTypes().stream()
+                .map(AbsenceType::name).collect(Collectors.toSet());
+        if (!anyMonthly || paidTypes.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, Set<LocalDate>> result = new HashMap<>();
+        for (Absence absence : absenceRepository.findByStartDateLessThanEqualAndEndDateGreaterThanEqual(
+                period.getEndDate(), period.getStartDate())) {
+            Employee employee = employees.get(absence.getEmpCode());
+            if (employee == null || !Employee.MONTHLY.equals(employee.getSalaryMode())
+                    || !paidTypes.contains(absence.getType())) {
+                continue;
+            }
+            LocalDate from = absence.getStartDate().isBefore(period.getStartDate())
+                    ? period.getStartDate() : absence.getStartDate();
+            LocalDate to = absence.getEndDate().isAfter(period.getEndDate())
+                    ? period.getEndDate() : absence.getEndDate();
+            Set<LocalDate> days = result.computeIfAbsent(absence.getEmpCode(), k -> new HashSet<>());
+            for (LocalDate day = from; !day.isAfter(to); day = day.plusDays(1)) {
+                days.add(day);
+            }
+        }
+        return result;
+    }
+
+    private static boolean hasWorkingDay(Set<LocalDate> days, Set<DayOfWeek> weeklyOff, Set<LocalDate> holidays) {
+        return days.stream().anyMatch(d -> !weeklyOff.contains(d.getDayOfWeek()) && !holidays.contains(d));
     }
 
     public PayrollPeriod createPeriod(PayrollPeriod period) {

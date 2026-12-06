@@ -117,3 +117,18 @@ START_HASH: a908f2ccabbd2e7ee3418b717ce2418b76b86678
 - No Aadhaar, PAN, UAN or ID-document field was added.
 - Verification by the author: none run against the repo (no repo or Docker access). Syntax parse, the pure-function tests with a minimal vitest stand-in, type-check of the type and schema edits, server-render smoke tests and a dry run of this script on fixtures of the expected files; tsc on the project, vitest, the build and the browser were not run.
 - Open risks: tests unexecuted and selectors may need fixes; the employee POST sends null monthly amounts and false statutory flags for hourly employees, which the backend DTO was not seen to confirm.
+
+## 2026-12-05 - Justified absences (apply_absence.py)
+START_HASH: bb834a0f9b479139412211fa5efc4d8b596cdfaf
+TASK L: new Absence entity with GET/POST /api/absences (ADMIN only). In MONTHLY mode a working day
+inside a paid absence range counts as a full present day for paidDays; punches that day win.
+PAYROLL_ABSENCE_PAID_TYPES (placeholder VACATION,MEDICAL,OPERATIONAL_CLOSURE; PERSONAL unpaid)
+decides which types are paid. A MONTHLY employee with a paid absence on a working day gets a
+payable row even with no punches in the period.
+Files: docker-compose.yml, erp-service/src/main/java/com/omvsab/erp/config/PayrollProperties.java, erp-service/src/main/java/com/omvsab/erp/config/SecurityConfig.java, erp-service/src/main/java/com/omvsab/erp/controller/AbsenceController.java, erp-service/src/main/java/com/omvsab/erp/dto/AbsenceDTO.java, erp-service/src/main/java/com/omvsab/erp/model/Absence.java, erp-service/src/main/java/com/omvsab/erp/model/enums/AbsenceType.java, erp-service/src/main/java/com/omvsab/erp/repository/AbsenceRepository.java, erp-service/src/main/java/com/omvsab/erp/service/MonthlySalaryCalculator.java, erp-service/src/main/java/com/omvsab/erp/service/PayrollService.java, erp-service/src/main/resources/application.properties, erp-service/src/test/java/com/omvsab/erp/PayrollFlowIntegrationTest.java, erp-service/src/test/java/com/omvsab/erp/config/PayrollPropertiesStartupTest.java, erp-service/src/test/java/com/omvsab/erp/controller/AbsenceControllerTest.java, erp-service/src/test/java/com/omvsab/erp/dto/AbsenceDtoValidationTest.java, erp-service/src/test/java/com/omvsab/erp/service/MonthlySalaryCalculatorAbsenceTest.java, erp-service/src/test/java/com/omvsab/erp/service/PayrollServiceAbsenceTest.java, erp-service/src/test/java/com/omvsab/erp/service/PayrollServiceMonthlyTest.java
+Open risks:
+- Written without compiling or running tests.
+- The paid types are placeholders pending the company policy and the accountant.
+- There is no endpoint to edit or delete an absence.
+- Overlapping absences are accepted; each day counts once.
+- Absences for HOURLY employees are stored but have no payroll effect.

@@ -71,7 +71,8 @@ class PayrollServiceMonthlyTest {
 
         PayrollService service = new PayrollService(mock(PayrollPeriodRepository.class),
                 mock(PayrollAdjustmentRepository.class), timesheets, overtime, employees,
-                mock(TransactionTemplate.class), props);
+                mock(TransactionTemplate.class), props,
+                mock(com.omvsab.erp.repository.AbsenceRepository.class));
 
         PayrollPeriod period = new PayrollPeriod();
         period.setStartDate(LocalDate.of(2026, 11, 1));

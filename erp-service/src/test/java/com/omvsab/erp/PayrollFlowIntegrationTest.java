@@ -265,6 +265,8 @@ class PayrollFlowIntegrationTest {
                 new RoutePolicy("POST", "/api/payroll/adjustments/reconcile", true),
                 new RoutePolicy("GET", "/api/payroll/adjustments", true),
                 new RoutePolicy("GET", "/api/payroll/payslips/generate/UNKNOWN", true),
+                new RoutePolicy("GET", "/api/absences", true),
+                new RoutePolicy("POST", "/api/absences", true),
                 new RoutePolicy("GET", "/api/audit/queue", false),
                 new RoutePolicy("POST", "/api/audit/decisions", false),
                 new RoutePolicy("GET", "/api/audit/decisions", false),
