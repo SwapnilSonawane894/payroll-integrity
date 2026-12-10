@@ -1,9 +1,9 @@
 import { SWRConfig } from "swr";
 import { http, HttpResponse } from "msw";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Providers } from "@/app/providers";
-import { MonthlyRosterPage } from "@/components/ConsolePages";
+import { MonthlyRosterPage } from "@/features/roster/MonthlyRosterPage";
 import { server } from "@/test/server";
 
 const timesheet = {
@@ -36,6 +36,8 @@ describe("MonthlyRosterPage", () => {
       </SWRConfig>,
     );
 
+    // The page opens on the current month; pick the month of the test data.
+    fireEvent.change(await screen.findByLabelText("Month"), { target: { value: "2026-10" } });
     expect(await screen.findByText("Bob")).toBeInTheDocument();
     expect(screen.getByText("Pending supervisor")).toBeInTheDocument();
     expect(screen.getByText("suspected tampering")).toBeInTheDocument();

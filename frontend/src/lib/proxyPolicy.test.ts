@@ -14,6 +14,7 @@ describe("ERP proxy policy", () => {
     for (const path of [
       "/api/me",
       "/api/devices",
+      "/api/absences",
       "/api/timesheets/resolve",
       "/api/dashboard/terminal-01",
       "/api/payroll/periods",
@@ -23,6 +24,8 @@ describe("ERP proxy policy", () => {
 
     for (const path of [
       "/api/admin",
+      "/api/absence",
+      "/api/absences/../admin",
       "/api/devices/../admin",
       "/api/devices%2f..%2fadmin",
       "/outside/payroll",

@@ -5,7 +5,7 @@ set -o pipefail
 trap 'echo "STATE: clean DB required for every run"' EXIT
 
 if [[ ! -f .env ]]; then
-  echo "ERROR: .env is required; copy .env.example and fill in local values." >&2
+  echo "ERROR: .env is required; copy docs/env.template and fill in local values." >&2
   exit 2
 fi
 set -a; . ./.env; set +a

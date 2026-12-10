@@ -2,6 +2,7 @@ package com.omvsab.erp.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.omvsab.erp.client.IntegrityClient;
+import com.omvsab.erp.config.PayrollProperties;
 import com.omvsab.erp.dto.*;
 import com.omvsab.erp.model.AuditDecision;
 import com.omvsab.erp.model.Device;
@@ -37,6 +38,7 @@ public class AuditService {
     private final AttEventRepository attEventRepository;
     private final FlagRepository flagRepository;
     private final IntegrityClient integrityClient;
+    private final PayrollProperties payrollProperties;
     private final ObjectMapper mapper = new ObjectMapper();
 
     public AuditService(AuditDecisionRepository auditDecisionRepository,
@@ -46,7 +48,8 @@ public class AuditService {
                         DeviceRepository deviceRepository,
                         AttEventRepository attEventRepository,
                         FlagRepository flagRepository,
-                        IntegrityClient integrityClient) {
+                        IntegrityClient integrityClient,
+                        PayrollProperties payrollProperties) {
         this.auditDecisionRepository = auditDecisionRepository;
         this.timesheetService = timesheetService;
         this.overtimeService = overtimeService;
@@ -55,10 +58,12 @@ public class AuditService {
         this.attEventRepository = attEventRepository;
         this.flagRepository = flagRepository;
         this.integrityClient = integrityClient;
+        this.payrollProperties = payrollProperties;
     }
 
     public List<AuditQueueItemDTO> generateActiveLearningQueue() {
         List<AuditQueueItemDTO> queue = new ArrayList<>();
+        PayrollProperties.Audit audit = payrollProperties.getAudit();
 
         List<OvertimeRecordDTO> overtimeAlerts = overtimeService.calculateOvertimeAudit();
         for (OvertimeRecordDTO ot : overtimeAlerts) {
@@ -73,14 +78,18 @@ public class AuditService {
                 item.setAnomalyKind(ot.getOvertimeStatus());
 
                 if ("COLD_START_WAITING_FOR_DATA".equals(ot.getMlBaselineModel())) {
-                    double trustWeight = "RED".equals(ot.getDeviceTrustState()) ? 0.9 : ("AMBER".equals(ot.getDeviceTrustState()) ? 0.7 : 0.0);
-                    item.setUncertaintyScore(trustWeight + (Math.min(ot.getOvertimeHours(), 5.0) * 0.02));
+                    double trustWeight = "RED".equals(ot.getDeviceTrustState()) ? audit.getRedTrustWeight()
+                            : ("AMBER".equals(ot.getDeviceTrustState()) ? audit.getAmberTrustWeight() : audit.getGreenTrustWeight());
+                    item.setUncertaintyScore(trustWeight
+                            + (Math.min(ot.getOvertimeHours(), audit.getColdStartOvertimeCapHours())
+                            * audit.getColdStartOvertimeWeightPerHour()));
                 } else {
                     double score = ot.getMlAnomalyScore() != null ? ot.getMlAnomalyScore() : 1.0;
-                    item.setUncertaintyScore(1.0 - Math.abs((score * 2.0) - 1.0));
+                    item.setUncertaintyScore(1.0 - Math.abs((score * audit.getMlUncertaintyMidpointMultiplier()) - 1.0));
                 }
 
-                item.setUrgency(item.getUncertaintyScore() > 0.8 ? UrgencyLevel.HIGH.name() : UrgencyLevel.MEDIUM.name());
+                item.setUrgency(item.getUncertaintyScore() > audit.getUrgencyThreshold()
+                        ? UrgencyLevel.HIGH.name() : UrgencyLevel.MEDIUM.name());
                 item.setFeatureSummary("OT: " + ot.getOvertimeHours() + "h | Trust: " + ot.getDeviceTrustState());
 
                 try {
@@ -109,7 +118,7 @@ public class AuditService {
                     item.setEmpName(ts.getEmpName());
                     item.setShiftDate(ts.getShiftDate());
                     item.setAnomalyKind(ts.getAttribution());
-                    item.setUncertaintyScore(0.5);
+                    item.setUncertaintyScore(audit.getTimesheetUncertainty());
                     item.setUrgency(UrgencyLevel.MEDIUM.name());
                     item.setFeatureSummary("Imputed: " + ts.getImputedHours() + "h | Missing Out");
                     item.setFeatureVectorJson("{}");
@@ -127,10 +136,10 @@ public class AuditService {
         if (!TargetType.OVERTIME.name().equalsIgnoreCase(req.getTargetType()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Only OVERTIME decisions are accepted here; use /api/timesheets/resolve for timesheets");
-        
+
         String[] parts = req.getTargetId().split(":");
         if (parts.length != 2) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid target ID");
-        
+
         Map<String, Object> rawFeats = overtimeService.getRawFeatures(parts[0], parts[1]);
         if (rawFeats.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Target pending overtime not found");
@@ -142,13 +151,13 @@ public class AuditService {
         decision.setDecision(req.getDecision());
         decision.setSupervisorId(req.getSupervisorId());
         decision.setResolutionNote(req.getResolutionNote() != null ? req.getResolutionNote() : "");
-        
+
         try {
             decision.setFeatureVectorJson(mapper.writeValueAsString(rawFeats));
         } catch (Exception e) {
             decision.setFeatureVectorJson("{}");
         }
-        
+
         decision.setDecidedAt(LocalDateTime.now());
         AuditDecision saved = auditDecisionRepository.save(decision);
 

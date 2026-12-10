@@ -11,15 +11,25 @@ async function keyFromSecret(secret: string): Promise<Uint8Array> {
   return new Uint8Array(digest);
 }
 
+/**
+ * Seals a payload. When `ttlSeconds` is given the token expires that many
+ * seconds from now (callers pass the remaining absolute session lifetime);
+ * otherwise the legacy 8h default applies.
+ */
 export async function sealSession<T extends Record<string, unknown>>(
   payload: T,
   secret: string,
+  ttlSeconds?: number,
 ): Promise<string> {
   const key = await keyFromSecret(secret);
+  const expiry =
+    ttlSeconds !== undefined
+      ? Math.floor(Date.now() / 1000) + Math.max(1, Math.floor(ttlSeconds))
+      : "8h";
   return new EncryptJWT(payload)
     .setProtectedHeader({ alg: "dir", enc: "A256GCM" })
     .setIssuedAt()
-    .setExpirationTime("8h")
+    .setExpirationTime(expiry)
     .encrypt(key);
 }
 

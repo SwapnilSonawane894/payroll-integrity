@@ -2,6 +2,7 @@ const ALLOWED_PREFIXES = new Set([
   "me",
   "devices",
   "employees",
+  "absences",
   "timesheets",
   "overtime",
   "audit",

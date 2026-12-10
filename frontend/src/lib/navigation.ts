@@ -13,6 +13,7 @@ const items: NavigationItem[] = [
   { label: "Monthly roster", href: "/monthly-roster", roles: ["ADMIN", "SUPERVISOR"] },
   { label: "Salary processing", href: "/salary-processing", roles: ["ADMIN"] },
   { label: "Employee master", href: "/employee-master", roles: ["ADMIN"] },
+  { label: "Absences", href: "/absences", roles: ["ADMIN"] },
   { label: "Device management", href: "/device-management", roles: ["ADMIN"] },
   { label: "Admin settings", href: "/admin-settings", roles: ["ADMIN"] },
 ];

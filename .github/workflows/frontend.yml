@@ -1,0 +1,40 @@
+name: frontend
+on:
+  push:
+    paths: ["frontend/**", ".github/workflows/frontend.yml"]
+  pull_request:
+    paths: ["frontend/**", ".github/workflows/frontend.yml"]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      # CI-only placeholders so config validation passes during build. Not real credentials.
+      SESSION_SECRET: ci-only-placeholder-value-not-a-secret-0000
+      ERP_BASE_URL: http://erp.invalid
+      ERP_REQUEST_TIMEOUT_MS: "5000"
+      SITE_ORIGIN: http://localhost:3000
+      SESSION_IDLE_TIMEOUT_MS: "900000"
+      SESSION_ABSOLUTE_TIMEOUT_MS: "28800000"
+      LOGIN_MAX_ATTEMPTS: "5"
+      LOGIN_WINDOW_MS: "300000"
+      LOGIN_LOCKOUT_MS: "300000"
+      APP_LOCALE: en-IN
+      APP_CURRENCY: INR
+      SITE_TIMEZONE: Asia/Kolkata
+      UI_POLL_INTERVAL_MS: "30000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx eslint .
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+      - run: npx next build

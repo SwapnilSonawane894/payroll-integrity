@@ -34,6 +34,7 @@ import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -117,6 +118,21 @@ class PayrollFlowIntegrationTest {
         assertEquals(0.20, payrollProperties.getTuning().getImputationPercentile());
         assertEquals(5, payrollProperties.getTuning().getMinPunchesForDominance());
         assertEquals(0.80, payrollProperties.getTuning().getDominanceRatioThreshold());
+
+        assertEquals(3, payrollProperties.getTuning().getImputationMinHistoryDays());
+        assertEquals(1.0, payrollProperties.getTuning().getRepeatMissPenaltyHours());
+        PayrollProperties.Audit audit = payrollProperties.getAudit();
+        assertEquals(0.9, audit.getRedTrustWeight());
+        assertEquals(0.7, audit.getAmberTrustWeight());
+        assertEquals(0.0, audit.getGreenTrustWeight());
+        assertEquals(5.0, audit.getColdStartOvertimeCapHours());
+        assertEquals(0.02, audit.getColdStartOvertimeWeightPerHour());
+        assertEquals(0.8, audit.getUrgencyThreshold());
+        assertEquals(0.5, audit.getTimesheetUncertainty());
+        assertEquals(2.0, audit.getMlUncertaintyMidpointMultiplier());
+        assertFalse(audit.getMessages().getRed() == null || audit.getMessages().getRed().isBlank());
+        assertFalse(audit.getMessages().getAmber() == null || audit.getMessages().getAmber().isBlank());
+        assertFalse(audit.getMessages().getGreen() == null || audit.getMessages().getGreen().isBlank());
     }
 
     @Test
@@ -249,6 +265,8 @@ class PayrollFlowIntegrationTest {
                 new RoutePolicy("POST", "/api/payroll/adjustments/reconcile", true),
                 new RoutePolicy("GET", "/api/payroll/adjustments", true),
                 new RoutePolicy("GET", "/api/payroll/payslips/generate/UNKNOWN", true),
+                new RoutePolicy("GET", "/api/absences", true),
+                new RoutePolicy("POST", "/api/absences", true),
                 new RoutePolicy("GET", "/api/audit/queue", false),
                 new RoutePolicy("POST", "/api/audit/decisions", false),
                 new RoutePolicy("GET", "/api/audit/decisions", false),
@@ -386,9 +404,8 @@ class PayrollFlowIntegrationTest {
         anomalous.setAnomalyScore(0.99);
         anomalous.setIsAnomaly(true);
         anomalous.setBaselineModel("XGBoost_ActiveLearning");
-        when(integrityClient.scoreOvertimeAnomalies(any()))
-                .thenReturn(null)
-                .thenReturn(List.of(anomalous));
+        doReturn(null).doReturn(List.of(anomalous))
+                .when(integrityClient).scoreOvertimeAnomalies(any());
 
         MvcResult rulesOnly = getRequest("/api/overtime/analysis", false);
         assertStatus(rulesOnly, 200);

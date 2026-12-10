@@ -1,4 +1,4 @@
-import { SalaryProcessingPage } from "@/components/ConsolePages";
+import { SalaryProcessingPage } from "@/features/salaryProcessing/SalaryProcessingPage";
 import { requireUser } from "@/lib/auth";
 
 export default async function Page() {

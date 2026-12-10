@@ -1,0 +1,20 @@
+# Merge into the root docker-compose.yml (not applied automatically: that file was not available when this was written).
+services:
+  frontend-prod:
+    profiles: ["frontend-prod"]
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    env_file: ./frontend/.env
+    environment:
+      ERP_BASE_URL: http://erp-service:8080   # adjust to the real service name and port
+    ports:
+      - "3000:3000"
+    depends_on:
+      - erp-service
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+# Dev service: replace any `npm install --legacy-peer-deps` with `npm ci`, and fix the peer conflict in package.json instead.

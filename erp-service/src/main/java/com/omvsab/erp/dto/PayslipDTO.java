@@ -8,12 +8,23 @@ public class PayslipDTO {
     private Double totalApprovedOvertime;
     private Double suppressedFraudOvertime;
     private Double pendingAuditOvertime;
-    
+
     private Double grossSalary;
     private Double pfDeduction;
     private Double esicDeduction;
     private Double professionalTax;
     private Double netSalary;
+
+    // MONTHLY-only fields; null for HOURLY payslips.
+    private String salaryMode;
+    private Double paidDays;
+    private Double lopDays;
+    private Double basicEarned;
+    private Double hraEarned;
+    private Double specialEarned;
+    private Double overtimePay;
+    private Double employerPf;
+    private Double employerEsic;
 
     public PayslipDTO() {}
 
@@ -41,4 +52,23 @@ public class PayslipDTO {
     public void setProfessionalTax(Double professionalTax) { this.professionalTax = professionalTax; }
     public Double getNetSalary() { return netSalary; }
     public void setNetSalary(Double netSalary) { this.netSalary = netSalary; }
+
+    public String getSalaryMode() { return salaryMode; }
+    public void setSalaryMode(String salaryMode) { this.salaryMode = salaryMode; }
+    public Double getPaidDays() { return paidDays; }
+    public void setPaidDays(Double paidDays) { this.paidDays = paidDays; }
+    public Double getLopDays() { return lopDays; }
+    public void setLopDays(Double lopDays) { this.lopDays = lopDays; }
+    public Double getBasicEarned() { return basicEarned; }
+    public void setBasicEarned(Double basicEarned) { this.basicEarned = basicEarned; }
+    public Double getHraEarned() { return hraEarned; }
+    public void setHraEarned(Double hraEarned) { this.hraEarned = hraEarned; }
+    public Double getSpecialEarned() { return specialEarned; }
+    public void setSpecialEarned(Double specialEarned) { this.specialEarned = specialEarned; }
+    public Double getOvertimePay() { return overtimePay; }
+    public void setOvertimePay(Double overtimePay) { this.overtimePay = overtimePay; }
+    public Double getEmployerPf() { return employerPf; }
+    public void setEmployerPf(Double employerPf) { this.employerPf = employerPf; }
+    public Double getEmployerEsic() { return employerEsic; }
+    public void setEmployerEsic(Double employerEsic) { this.employerEsic = employerEsic; }
 }

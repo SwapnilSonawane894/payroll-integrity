@@ -2,7 +2,7 @@
 import json
 import os
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from sqlalchemy import (Column, DateTime, Float, Integer, MetaData, String, Table, Text,
                         create_engine, func, insert, select, update)
 from sqlalchemy.dialects.mysql import DOUBLE, MEDIUMTEXT
@@ -216,3 +216,12 @@ def recent_gaps(sn, n=500):
         except Exception:
             pass
     return out[::-1]
+
+
+def quarantine_backdated_punch(sn, punch_recv_ts, punch_dev_epoch, off_s):
+    """A backdated punch keeps the time it ARRIVED, not the time the device claimed."""
+    dev_dt = datetime(1970, 1, 1) + timedelta(seconds=round(punch_dev_epoch + off_s))
+    with engine.begin() as c:
+        c.execute(update(att_event)
+                  .where(att_event.c.sn == sn, att_event.c.recv_ts == punch_recv_ts, att_event.c.dev_time == dev_dt)
+                  .values(corr_time=punch_recv_ts))

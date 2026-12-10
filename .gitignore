@@ -16,3 +16,6 @@ frontend/.next/
 frontend/coverage/
 frontend/test-results/
 integrity-service/app/biz_capture.jsonl
+frontend/*.tsbuildinfo
+employee_payroll_dataset.csv
+integrity-service/app/dataset_capture.jsonl
