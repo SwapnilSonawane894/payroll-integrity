@@ -17,6 +17,9 @@ export const erpRoutes = {
   me: "/api/me",
   devices: "/api/devices",
   employees: "/api/employees",
+  absences: "/api/absences",
+  absencesFor: (empCode: string) =>
+    `/api/absences?empCode=${encodeURIComponent(empCode)}`,
   timesheets: "/api/timesheets",
   resolveTimesheet: "/api/timesheets/resolve",
   overtime: "/api/overtime/analysis",
@@ -32,6 +35,8 @@ export const erpRoutes = {
   ghostAnalysis: "/api/reconciliation/ghost-analysis",
   dashboard: (serial: string) =>
     `/api/dashboard/${encodeURIComponent(serial)}`,
+  deviceUsers: (sn: string) => `/api/devices/${encodeURIComponent(sn)}/users`,
+  deviceCommands: (sn: string) => `/api/devices/${encodeURIComponent(sn)}/commands`,
 } as const;
 
 function apiEndpoint(path: string): string {

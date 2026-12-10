@@ -268,3 +268,47 @@ export interface Payslip {
   employerPf?: NumericOrText;
   employerEsic?: NumericOrText;
 }
+/** Absence kinds accepted by the ERP. Which ones are paid is a server setting, not something the UI knows. */
+export type AbsenceType = "VACATION" | "MEDICAL" | "PERSONAL" | "OPERATIONAL_CLOSURE";
+
+export interface Absence {
+  id: number;
+  empCode: string;
+  startDate: string;
+  endDate: string;
+  type: AbsenceType | (string & {});
+  note?: string | null;
+}
+
+export interface AbsenceInput {
+  empCode: string;
+  startDate: string;
+  endDate: string;
+  type: AbsenceType;
+  note?: string;
+}
+
+/** Terminal commands. The ERP queues them; the terminal picks them up on its next heartbeat. */
+export type DeviceUserMode = "USER" | "ENROLL_FP";
+
+export interface DeviceUserInput {
+  empCode: string;
+  mode: DeviceUserMode;
+}
+
+export interface DeviceUserResponse {
+  id: number;
+  status: string;
+  command: string;
+}
+
+export interface DeviceCommand {
+  id: number;
+  cmdString: string;
+  /** Any string is accepted; the four known values get a label. */
+  status: "PENDING" | "SENT" | "COMPLETED" | "FAILED" | (string & {});
+  /** Epoch seconds. */
+  createdTs: number;
+  /** Epoch seconds; null when the ERP sends no execution time. */
+  executedTs: number | null;
+}

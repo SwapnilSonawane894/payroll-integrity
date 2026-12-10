@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type {
-  AuditDecision, AuditQueueItem, Device, DeviceDashboard, Employee, Flag, GhostReconciliation,
+  Absence, AuditDecision, AuditQueueItem, Device, DeviceCommand, DeviceDashboard, DeviceUserResponse, Employee, Flag, GhostReconciliation,
   OvertimeRecord, PayrollAdjustment, PayrollPeriod, Payslip, Punch, SystemIntegrityReport, Timesheet,
 } from "@/lib/types";
 
@@ -198,6 +198,26 @@ export const timesheetListSchema = z.array(timesheetSchema);
 export const payrollPeriodListSchema = z.array(payrollPeriodSchema);
 export const payrollAdjustmentListSchema = z.array(payrollAdjustmentSchema);
 export const payslipListSchema = z.array(payslipSchema);
+export const absenceSchema = z.object({
+  id: z.number(),
+  empCode: z.string(),
+  startDate: z.string(),
+  endDate: z.string(),
+  type: z.string(),
+  note: z.string().nullable().optional(),
+}).passthrough();
+export const absenceListSchema = z.array(absenceSchema);
+export const deviceUserResponseSchema = z.object({
+  id: z.number(), status: z.string(), command: z.string(),
+}).passthrough();
+export const deviceCommandSchema = z.object({
+  id: z.number(),
+  cmdString: z.string(),
+  status: z.string(),
+  createdTs: z.number(),
+  executedTs: nullableNumber,
+}).passthrough();
+export const deviceCommandListSchema = z.array(deviceCommandSchema);
 
 /** Compile-time guard: each schema's output must stay assignable to the matching type in lib/types.ts. */
 type Assignable<Actual extends Expected, Expected> = Actual;
@@ -216,4 +236,9 @@ export type ContractChecks = [
   Assignable<z.output<typeof payrollPeriodSchema>, PayrollPeriod>,
   Assignable<z.output<typeof payrollAdjustmentSchema>, PayrollAdjustment>,
   Assignable<z.output<typeof payslipSchema>, Payslip>,
+];
+export type AbsenceContractCheck = Assignable<z.output<typeof absenceSchema>, Absence>;
+export type TerminalContractChecks = [
+  Assignable<z.output<typeof deviceUserResponseSchema>, DeviceUserResponse>,
+  Assignable<z.output<typeof deviceCommandSchema>, DeviceCommand>,
 ];

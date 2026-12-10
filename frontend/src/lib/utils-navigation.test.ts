@@ -42,7 +42,12 @@ describe("role navigation", () => {
       "/monthly-roster",
     ]);
     expect(homeForRoles(["SUPERVISOR"])).toBe("/ai-dashboard");
-    expect(navigationForRoles(["ADMIN"])).toHaveLength(8);
+    expect(navigationForRoles(["ADMIN"])).toHaveLength(9);
     expect(homeForRoles([])).toBe("/login");
+  });
+
+  it("lists Absences for ADMIN only", () => {
+    expect(navigationForRoles(["ADMIN"]).map((item) => item.href)).toContain("/absences");
+    expect(navigationForRoles(["SUPERVISOR"]).map((item) => item.href)).not.toContain("/absences");
   });
 });

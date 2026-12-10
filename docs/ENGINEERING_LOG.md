@@ -132,3 +132,38 @@ Open risks:
 - There is no endpoint to edit or delete an absence.
 - Overlapping absences are accepted; each day counts once.
 - Absences for HOURLY employees are stored but have no payroll effect.
+
+## WP-ABSENCES-UI: admin Absences page
+START_HASH: 5cba4f0f3f0f1cfbf8e58b96eaf329fc789cc206
+
+Added the ADMIN-only /absences page for the /api/absences endpoints: form with client validation, register table with
+employee filter, type labels, locale dates, and the server-side paid-types notice. Added "absences" to the proxy
+allowlist, absence routes, types and zod schemas, the Absences navigation item and access-matrix row.
+Updated the admin page counts in tests (8 -> 9); the supervisor count stays 4.
+
+Not run when this entry was written: npx tsc --noEmit, npm test, npm run build, browser checks.
+
+## 2026-12-09 - WP-DEVICE-USER-CMD: ERP-triggered terminal user / fingerprint enrollment commands
+START_HASH: 5cba4f0f3f0f1cfbf8e58b96eaf329fc789cc206
+Verification level: C (static review). Written without compiling or running anything.
+Integrity: POST /cmd/enqueue-user/{sn} (pin digits only max 24, name max 24, mode USER or ENROLL_FP;
+control characters, tab, CR, LF and '=' rejected with 422; serial outside AUTHORIZED_SERIALS gives 404),
+GET /cmd/recent/{sn}?limit= (max 50, newest first). enqueue_device_cmd now returns the new row id.
+ERP: POST /api/devices/{sn}/users {empCode, mode} and GET /api/devices/{sn}/commands (ADMIN only).
+The name is taken from the employee record and cleaned; integrity failures become 502.
+No schema change. No detection flag was changed. If a pushed user raises users_increased on the real
+terminal, that flag is left as is and must be reported.
+Files: erp-service/src/main/java/com/omvsab/erp/client/IntegrityClient.java, erp-service/src/main/java/com/omvsab/erp/client/IntegrityCommandException.java, erp-service/src/main/java/com/omvsab/erp/controller/DeviceCommandController.java, erp-service/src/main/java/com/omvsab/erp/dto/DeviceUserCommandDTO.java, erp-service/src/test/java/com/omvsab/erp/PayrollFlowIntegrationTest.java, erp-service/src/test/java/com/omvsab/erp/controller/DeviceCommandControllerTest.java, integrity-service/app/main.py, integrity-service/app/store.py, integrity-service/app/tests/test_device_commands.py
+Commands to run (results not recorded yet, replace this line with the real summary lines):
+- docker compose exec integrity python -m app.selftest
+- docker compose exec integrity pytest
+- cd erp-service && mvn test
+Limitations:
+- The command strings (DATA UPDATE USERINFO ..., ENROLL_FP ...) follow the ZK push protocol and were NOT
+  tested on a real eSSL 990X-C terminal. They are UNVERIFIED.
+- ERP rejects a non-numeric employee code with 400; mode validation (400) runs before the device and
+  employee lookups (404).
+- Any integrity failure, including its own 404 or 422, reaches the ERP caller as 502.
+Manual terminal test: enqueue for a spare PIN (903), then run 'docker compose logs -f integrity' and look
+for the 'C:<id>:...' response to the next getrequest poll and the devicecmd request with its Return= code.
+Then call GET /api/devices/{sn}/commands to see the status (COMPLETED when Return=0, otherwise FAILED).

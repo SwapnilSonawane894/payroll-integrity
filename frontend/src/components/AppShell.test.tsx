@@ -7,7 +7,7 @@ import type { Role } from "@/lib/types";
 vi.mock("next/navigation", () => ({ usePathname: () => "/ai-dashboard" }));
 vi.mock("@/app/actions", () => ({ logoutAction: vi.fn() }));
 
-const ADMIN_ONLY = ["Salary processing", "Employee master", "Device management", "Admin settings"];
+const ADMIN_ONLY = ["Salary processing", "Employee master", "Absences", "Device management", "Admin settings"];
 
 function renderShell(roles: Role[]) {
   render(
@@ -33,11 +33,12 @@ describe("AppShell navigation", () => {
     }
   });
 
-  it("shows an ADMIN all eight pages", () => {
+  it("shows an ADMIN all nine pages", () => {
     const { main } = renderShell(["ADMIN"]);
-    expect(main.getAllByRole("link")).toHaveLength(8);
+    expect(main.getAllByRole("link")).toHaveLength(9);
     for (const label of ADMIN_ONLY) {
       expect(main.getByRole("link", { name: new RegExp(label) })).toBeInTheDocument();
     }
+    expect(main.getByRole("link", { name: /Absences/ })).toHaveAttribute("href", "/absences");
   });
 });

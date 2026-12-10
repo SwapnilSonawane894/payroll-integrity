@@ -3,7 +3,7 @@ set -Eeuo pipefail
 cd "$(dirname "$0")"
 
 if [[ ! -f .env ]]; then
-  echo "ERROR: .env is required; copy .env.example and fill in local values." >&2
+  echo "ERROR: .env is required; copy docs/env.template and fill in local values." >&2
   exit 2
 fi
 set -a
